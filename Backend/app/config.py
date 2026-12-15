@@ -60,6 +60,12 @@ class Settings(BaseSettings):
 
     # --- Model paths ---
     pricing_model_path: Path = PROJECT_ROOT / "AI_Model" / "pricing" / "model.pkl"
+    saree_pricing_metadata_path: Path = (
+        PROJECT_ROOT / "AI_Model" / "pricing" / "artifacts" / "model_metadata.json"
+    )
+    saree_pricing_dataset_path: Path = (
+        PROJECT_ROOT / "AI_Model" / "pricing" / "data" / "cleaned_dataset.csv"
+    )
     craft_gi_mapping_path: Path = (
         PROJECT_ROOT / "AI_Model" / "craft_gi" / "craft_gi_mapping.json"
     )

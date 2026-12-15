@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { AlertTriangle, RefreshCw } from 'lucide-react-native';
 import { colors, layout, typography } from '../theme';
 import { useTTS } from '../hooks/useTTS';
+import { useTranslation } from '../hooks/useTranslation';
 
 interface ErrorSpeakerProps {
     message: string;
@@ -16,18 +17,19 @@ export const ErrorSpeaker: React.FC<ErrorSpeakerProps> = ({
     onRetry,
 }) => {
     const { speak } = useTTS();
+    const { t } = useTranslation();
 
     useEffect(() => {
-        const speechText = speakMessage || message || 'कुछ गड़बड़ हुई है, फिर से कोशिश करें (Error occurred)';
+        const speechText = speakMessage || message || t('retry');
         speak(speechText);
-    }, [message, speakMessage, speak]);
+    }, [message, speakMessage, speak, t]);
 
     return (
         <View style={styles.card}>
             <View style={styles.contentRow}>
                 <AlertTriangle size={36} color={colors.error} style={styles.icon} />
                 <View style={styles.textContainer}>
-                    <Text style={styles.title}>ध्यान दें (Attention)</Text>
+                    <Text style={styles.title}>{t('attention')}</Text>
                     <Text style={styles.message}>{message}</Text>
                 </View>
             </View>
@@ -35,7 +37,7 @@ export const ErrorSpeaker: React.FC<ErrorSpeakerProps> = ({
             {onRetry && (
                 <TouchableOpacity activeOpacity={0.8} onPress={onRetry} style={styles.retryBtn}>
                     <RefreshCw size={20} color="#FFFFFF" />
-                    <Text style={styles.retryText}>फिर से कोशिश करें (Retry)</Text>
+                    <Text style={styles.retryText}>{t('retry')}</Text>
                 </TouchableOpacity>
             )}
         </View>

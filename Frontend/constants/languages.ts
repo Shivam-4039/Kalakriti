@@ -1,5 +1,7 @@
+export type LanguageCode = 'hi' | 'mr' | 'gu' | 'bn' | 'ta' | 'te' | 'kn' | 'en';
+
 export interface Language {
-  code: string; // ISO 639-1 / Bhashini language code
+  code: LanguageCode;
   nativeName: string; // Displayed in native script for low-literacy recognition
   englishName: string;
   isDefault?: boolean;
@@ -16,7 +18,7 @@ export const SUPPORTED_LANGUAGES: Language[] = [
   { code: 'en', nativeName: 'English', englishName: 'English' },
 ];
 
-export const DEFAULT_LANGUAGE_CODE = 'hi';
+export const DEFAULT_LANGUAGE_CODE: LanguageCode = 'hi';
 
 export const getLanguageByCode = (code: string): Language => {
   return (

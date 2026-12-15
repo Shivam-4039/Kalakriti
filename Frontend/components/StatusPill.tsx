@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { colors, layout, typography } from '../theme';
+import { useTranslation } from '../hooks/useTranslation';
 
 export type StatusType = 'published' | 'draft' | 'pending' | 'failed' | string;
 
@@ -9,24 +10,27 @@ interface StatusPillProps {
 }
 
 export const StatusPill: React.FC<StatusPillProps> = ({ status }) => {
+    const { t } = useTranslation();
     let backgroundColor: string = colors.primarySoft;
     let textColor: string = colors.textSecondary;
-    let label = 'ड्राफ्ट (Draft)';
+    let label = t('statusDraft');
 
     const normalizedStatus = status ? status.toLowerCase() : 'draft';
 
     if (normalizedStatus === 'published' || normalizedStatus === 'active') {
         backgroundColor = colors.successSoft;
         textColor = colors.success;
-        label = 'ONDC लाइव (Live)';
+        label = t('statusLive');
     } else if (normalizedStatus === 'pending') {
         backgroundColor = colors.warningSoft;
         textColor = colors.warning;
-        label = 'प्रक्रिया में (Pending)';
+        label = t('statusPending');
+    } else if (normalizedStatus === 'unlisted') {
+        label = t('statusUnlisted');
     } else if (normalizedStatus === 'failed' || normalizedStatus === 'error') {
         backgroundColor = colors.errorSoft;
         textColor = colors.error;
-        label = 'त्रुटि (Error)';
+        label = t('statusError');
     }
 
     return (

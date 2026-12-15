@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { Mic, MicOff } from 'lucide-react-native';
 import { colors, layout, typography } from '../theme';
+import { useTranslation } from '../hooks/useTranslation';
 
 interface VoiceButtonProps {
   isListening: boolean;
@@ -22,10 +23,11 @@ export const VoiceButton: React.FC<VoiceButtonProps> = ({
   isListening,
   isProcessing,
   onPress,
-  labelIdle = 'बोलकर बतायें (Speak)',
-  labelListening = 'सुन रहा हूँ... (Listening...)',
+  labelIdle,
+  labelListening,
 }) => {
   const pulseAnim = useRef(new Animated.Value(1)).current;
+  const { t } = useTranslation();
 
   // Gentle pulsing animation when mic is actively listening
   useEffect(() => {
@@ -94,10 +96,10 @@ export const VoiceButton: React.FC<VoiceButtonProps> = ({
 
       <Text style={styles.statusText}>
         {isProcessing
-          ? 'समझ रहा हूँ... (Processing...)'
+          ? t('processing')
           : isListening
-          ? labelListening
-          : labelIdle}
+          ? labelListening || t('listening')
+          : labelIdle || t('speak')}
       </Text>
     </View>
   );

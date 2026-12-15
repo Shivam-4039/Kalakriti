@@ -14,59 +14,61 @@ export const requestAudioPermissions = async (): Promise<boolean> => {
   }
 };
 
-// Start recording audio in 16kHz mono WAV format
-export const startRecording = async (): Promise<boolean> => {
+// Start recording audio in a format the backend can normalize.
+export const startRecording = async (): Promise<void> => {
+  const hasPermission = await requestAudioPermissions();
+  if (!hasPermission) {
+    throw new Error('Microphone permission not granted.');
+  }
+
+  await Audio.setAudioModeAsync({
+    allowsRecordingIOS: true,
+    playsInSilentModeIOS: true,
+    shouldDuckAndroid: true,
+    playThroughEarpieceAndroid: false,
+  });
+
+  if (currentRecording) {
+    await stopRecording();
+  }
+
+  const recording = new Audio.Recording();
+  const recordingOptions: Audio.RecordingOptions = {
+    android: {
+      extension: '.3gp',
+      outputFormat: Audio.AndroidOutputFormat.THREE_GPP,
+      audioEncoder: Audio.AndroidAudioEncoder.AMR_NB,
+      sampleRate: 16000,
+      numberOfChannels: 1,
+      bitRate: 128000,
+    },
+    ios: {
+      extension: '.wav',
+      audioQuality: Audio.IOSAudioQuality.HIGH,
+      sampleRate: 16000,
+      numberOfChannels: 1,
+      bitRate: 128000,
+      linearPCMBitDepth: 16,
+      linearPCMIsBigEndian: false,
+      linearPCMIsFloat: false,
+    },
+    web: {
+      mimeType: 'audio/webm',
+      bitsPerSecond: 128000,
+    },
+  };
+
+  await recording.prepareToRecordAsync(recordingOptions);
   try {
-    const hasPermission = await requestAudioPermissions();
-    if (!hasPermission) {
-      throw new Error('Microphone permission not granted.');
-    }
-
-    // Configure audio mode for voice recording
-    await Audio.setAudioModeAsync({
-      allowsRecordingIOS: true,
-      playsInSilentModeIOS: true,
-      shouldDuckAndroid: true,
-      playThroughEarpieceAndroid: false,
-    });
-
-    if (currentRecording) {
-      await stopRecording();
-    }
-
-    const recording = new Audio.Recording();
-    
-    // Custom recording options for 16kHz mono WAV backend compatibility
-    const recordingOptions: Audio.RecordingOptions = {
-      android: {
-        extension: '.wav',
-        outputFormat: Audio.AndroidOutputFormat.THREE_GPP,
-        audioEncoder: Audio.AndroidAudioEncoder.AMR_NB,
-        sampleRate: 16000,
-        numberOfChannels: 1,
-        bitRate: 128000,
-      },
-      ios: {
-        extension: '.wav',
-        audioQuality: Audio.IOSAudioQuality.HIGH,
-        sampleRate: 16000,
-        numberOfChannels: 1,
-        bitRate: 128000,
-        linearPCMBitDepth: 16,
-        linearPCMIsBigEndian: false,
-        linearPCMIsFloat: false,
-      },
-      web: {},
-    };
-
-    await recording.prepareToRecordAsync(recordingOptions);
     await recording.startAsync();
     currentRecording = recording;
-    return true;
   } catch (error) {
-    console.error('[AudioService] Failed to start recording:', error);
-    currentRecording = null;
-    return false;
+    try {
+      await recording.stopAndUnloadAsync();
+    } catch (cleanupError) {
+      console.error('[AudioService] Failed to clean up recording:', cleanupError);
+    }
+    throw error;
   }
 };
 

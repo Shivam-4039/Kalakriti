@@ -3,6 +3,7 @@ import { TouchableOpacity, StyleSheet, View } from 'react-native';
 import { HelpCircle, Mic } from 'lucide-react-native';
 import { colors, layout } from '../theme';
 import { useTTS } from '../hooks/useTTS';
+import { useTranslation } from '../hooks/useTranslation';
 
 interface FloatingMicHelpProps {
     helpText: string;
@@ -10,6 +11,7 @@ interface FloatingMicHelpProps {
 
 export const FloatingMicHelp: React.FC<FloatingMicHelpProps> = ({ helpText }) => {
     const { speak, isSpeaking } = useTTS();
+    const { t } = useTranslation();
 
     const handleHelpPress = () => {
         if (helpText) {
@@ -25,7 +27,7 @@ export const FloatingMicHelp: React.FC<FloatingMicHelpProps> = ({ helpText }) =>
                 styles.floatingButton,
                 { backgroundColor: isSpeaking ? colors.accent : colors.primary },
             ]}
-            accessibilityLabel="मदद के लिए दबाएं (Press for help)"
+            accessibilityLabel={t('help')}
         >
             <View style={styles.iconContainer}>
                 <Mic size={24} color="#FFFFFF" />

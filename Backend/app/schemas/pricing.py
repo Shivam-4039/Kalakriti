@@ -4,6 +4,57 @@ from typing import Optional
 from pydantic import BaseModel, Field, model_validator
 
 
+class SareePricingRequest(BaseModel):
+    """Input for the cached saree wholesale reference estimator."""
+
+    craft_style: str = Field(..., min_length=1, max_length=100)
+    material: str = Field(..., min_length=1, max_length=100)
+    labour_hours: Optional[float] = Field(default=None, ge=0)
+
+
+class SareePricingOptionsResponse(BaseModel):
+    """Dataset-backed input options and evaluation details for the demo UI."""
+
+    craft_styles: list[str]
+    materials: list[str]
+    default_craft_style: str
+    default_material: str
+    dataset_rows: int
+    min_rows_recommended: int
+    low_data_warning: bool
+    labour_rate_inr_per_hour: float
+    selected_method: str
+    group_median_mae_inr: float
+    group_median_mape_pct: float
+    global_median_mae_inr: float
+    global_median_mape_pct: float
+    source_label: str
+
+
+class SareePricingResponse(BaseModel):
+    """Price reference and traceable dataset context for a saree estimate."""
+
+    estimated_price_inr: float
+    price_min_inr: float
+    price_max_inr: float
+    similar_listings: int
+    matched_group: str
+    selected_method: str
+    dataset_rows: int
+    low_data_warning: bool
+    gi_tagged_listings: int
+    gi_states: list[str]
+    labour_hours: Optional[float] = None
+    labour_floor_inr: Optional[float] = None
+    below_labour_floor: Optional[bool] = None
+    labour_rate_inr_per_hour: float
+    group_median_mae_inr: float
+    group_median_mape_pct: float
+    global_median_mae_inr: float
+    global_median_mape_pct: float
+    source_label: str
+
+
 class PricingRequest(BaseModel):
     """Input features required by the Gradient Boosting pricing model."""
 

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { View, Text, StyleSheet, ScrollView, SafeAreaView } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Globe, ArrowRight } from 'lucide-react-native';
@@ -9,29 +9,33 @@ import { BigButton } from '../components/BigButton';
 import { SpeakOnMount } from '../components/SpeakOnMount';
 import { NetworkBanner } from '../components/NetworkBanner';
 import { useAuthStore } from '../stores/authStore';
+import { useLanguageStore } from '../stores/languageStore';
+import { useTranslation } from '../hooks/useTranslation';
 
 export default function IndexScreen() {
     const router = useRouter();
     const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
     const artisan = useAuthStore((state) => state.artisan);
     const updateProfile = useAuthStore((state) => state.updateProfile);
-
-    const [selectedLang, setSelectedLang] = useState<Language>(
-        SUPPORTED_LANGUAGES[0]
-    );
+    const languageCode = useLanguageStore((state) => state.languageCode);
+    const setLanguage = useLanguageStore((state) => state.setLanguage);
+    const { t } = useTranslation();
+    const selectedLang =
+        SUPPORTED_LANGUAGES.find((lang) => lang.code === languageCode) ??
+        SUPPORTED_LANGUAGES[0];
 
     useEffect(() => {
-        // Redirect existing active sessions directly to dashboard tabs
         if (isAuthenticated) {
             router.replace('/(tabs)');
         }
     }, [isAuthenticated, router]);
 
     const handleSelectLanguage = (lang: Language) => {
-        setSelectedLang(lang);
+        void setLanguage(lang.code);
     };
 
     const handleContinue = async () => {
+        await setLanguage(selectedLang.code);
         if (artisan) {
             await updateProfile({ language_code: selectedLang.code });
         }
@@ -41,21 +45,20 @@ export default function IndexScreen() {
     return (
         <SafeAreaView style={styles.safeArea}>
             <NetworkBanner />
-            <SpeakOnMount text="कलाकृति में आपका स्वागत है। अपनी भाषा चुनें। (Welcome to Kalakriti. Choose your language.)" />
+            <SpeakOnMount text={t('chooseLanguage')} />
 
             <ScrollView contentContainerStyle={styles.container}>
                 <View style={styles.header}>
                     <View style={styles.logoBadge}>
                         <Globe size={40} color={colors.accent} />
                     </View>
-                    <Text style={styles.title}>कलाकृति</Text>
+                    <Text style={styles.title}>Kalakriti</Text>
                     <Text style={styles.subtitle}>KALAKRITI</Text>
                     <Text style={styles.instruction}>
-                        अपनी भाषा चुनें / Select Language
+                        {t('chooseLanguage')}
                     </Text>
                 </View>
 
-                {/* Language Grid */}
                 <View style={styles.grid}>
                     {SUPPORTED_LANGUAGES.map((lang) => (
                         <LanguageChip
@@ -68,10 +71,9 @@ export default function IndexScreen() {
                 </View>
             </ScrollView>
 
-            {/* Primary Action Sticky Footer */}
             <View style={styles.footer}>
                 <BigButton
-                    title="आगे बढ़ें (Continue)"
+                    title={t('continue')}
                     icon={ArrowRight}
                     size="large"
                     onPress={handleContinue}

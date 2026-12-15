@@ -24,7 +24,7 @@ interface AuthState {
   loadSession: () => Promise<void>;
   updateProfile: (data: Partial<Artisan>) => Promise<boolean>;
   logout: () => Promise<void>;
-  enableDemoMode: () => Promise<void>;
+  enableDemoMode: () => Promise<boolean>;
 }
 
 export const useAuthStore = create<AuthState>((set, get) => ({
@@ -128,8 +128,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   enableDemoMode: async () => {
     const demoPhone = '+919999999999';
     const demoOtp = '123456';
-    await get().sendOtp(demoPhone);
-    await get().verifyOtp(demoPhone, demoOtp);
+    const otpSent = await get().sendOtp(demoPhone);
+    if (!otpSent) return false;
+    return get().verifyOtp(demoPhone, demoOtp);
   },
 
   // Purge token and clear store state

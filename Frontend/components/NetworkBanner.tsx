@@ -3,8 +3,10 @@ import { View, Text, StyleSheet } from 'react-native';
 import { WifiOff, Wifi } from 'lucide-react-native';
 import { colors, layout, typography } from '../theme';
 import { useOfflineStore } from '../stores/offlineStore';
+import { useTranslation } from '../hooks/useTranslation';
 
 export const NetworkBanner: React.FC = () => {
+    const { t } = useTranslation();
     const isOffline = useOfflineStore((state) => state.isOffline);
     const pendingCount = useOfflineStore((state) => state.pendingCount);
     const [showReconnected, setShowReconnected] = useState<boolean>(false);
@@ -36,14 +38,14 @@ export const NetworkBanner: React.FC = () => {
                 <>
                     <WifiOff size={18} color="#FFFFFF" style={styles.icon} />
                     <Text style={styles.text}>
-                        इंटरनेट बंद है (Offline)
-                        {pendingCount > 0 ? ` • ${pendingCount} सेव्ड` : ''}
+                        {t('networkOffline')}
+                        {pendingCount > 0 ? ` • ${t('savedSuffix', { count: pendingCount })}` : ''}
                     </Text>
                 </>
             ) : (
                 <>
                     <Wifi size={18} color="#FFFFFF" style={styles.icon} />
-                    <Text style={styles.text}>इंटरनेट चालू हो गया (Connected)</Text>
+                    <Text style={styles.text}>{t('networkConnected')}</Text>
                 </>
             )}
         </View>

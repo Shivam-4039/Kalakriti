@@ -14,35 +14,41 @@ import { BigButton } from '../../components/BigButton';
 import { SpeakOnMount } from '../../components/SpeakOnMount';
 import { ErrorSpeaker } from '../../components/ErrorSpeaker';
 import { useAuthStore } from '../../stores/authStore';
+import { useTranslation } from '../../hooks/useTranslation';
 
 export default function OtpScreen() {
     const router = useRouter();
-    const params = useLocalSearchParams<{ phone?: string }>();
+    const params = useLocalSearchParams<{ phone?: string; returnTo?: string }>();
     const phone = params.phone || '';
+    const returnToPreview = params.returnTo === '/listing/preview';
+    const returnToCatalog = params.returnTo === '/catalog';
 
     const { verifyOtp, isLoading } = useAuthStore();
+    const { t } = useTranslation();
     const [otp, setOtp] = useState<string>('');
     const [errorMessage, setErrorMessage] = useState<string>('');
 
     const handleVerify = async () => {
         setErrorMessage('');
         if (otp.length !== 6) {
-            setErrorMessage('कृपया 6 अंकों का OTP दर्ज करें (Enter 6-digit OTP)');
+            setErrorMessage(t('invalidOtp'));
             return;
         }
 
         const success = await verifyOtp(phone, otp);
 
         if (success) {
-            router.replace('/(tabs)');
+            router.replace(
+                returnToPreview ? '/listing/preview' : returnToCatalog ? '/catalog' : '/(tabs)'
+            );
         } else {
-            setErrorMessage('गलत OTP है। फिर से प्रयास करें (Incorrect OTP)');
+            setErrorMessage(t('otpFailure'));
         }
     };
 
     return (
         <SafeAreaView style={styles.safeArea}>
-            <SpeakOnMount text="फोन पर आया 6 अंकों का ओटीपी दर्ज करें (Enter 6 digit OTP received on phone)" />
+            <SpeakOnMount text={`${t('otpTitle')}. ${t('otpSubtitle', { phone })}`} />
 
             <View style={styles.container}>
                 <TouchableOpacity
@@ -53,9 +59,9 @@ export default function OtpScreen() {
                 </TouchableOpacity>
 
                 <View style={styles.header}>
-                    <Text style={styles.title}>ओटीपी दर्ज करें (OTP)</Text>
+                    <Text style={styles.title}>{t('otpTitle')}</Text>
                     <Text style={styles.subtitle}>
-                        {phone} पर भेजा गया 6 अंकों का कोड डालें
+                        {t('otpSubtitle', { phone })}
                     </Text>
                 </View>
 
@@ -75,7 +81,7 @@ export default function OtpScreen() {
                 </View>
 
                 <BigButton
-                    title="सत्यापित करें (Verify)"
+                    title={t('verify')}
                     icon={CheckCircle2}
                     size="large"
                     loading={isLoading}

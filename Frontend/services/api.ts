@@ -1,8 +1,22 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import * as SecureStore from 'expo-secure-store';
 import Constants from 'expo-constants';
+import { Platform } from 'react-native';
 
 const TOKEN_KEY = 'kalakriti_jwt_token';
+const getWebToken = (): string | null => {
+  try {
+    return typeof sessionStorage === 'undefined'
+      ? null
+      : sessionStorage.getItem(TOKEN_KEY);
+  } catch (error) {
+    console.error('[API] Failed to read browser auth token:', error);
+    return null;
+  }
+};
+
+// Keep browser sessions available across page reloads without long-lived storage.
+let webToken: string | null = Platform.OS === 'web' ? getWebToken() : null;
 
 // Read raw API URL from environment variables or fallback
 const rawUrl =
@@ -10,8 +24,13 @@ const rawUrl =
   Constants.expoConfig?.extra?.apiUrl ||
   'http://10.0.2.2:8000/api/v1';
 
+const resolvedUrl =
+  Platform.OS === 'web'
+    ? rawUrl.replace(/^(https?:\/\/)10\.0\.2\.2(?=[:/])/i, '$1localhost')
+    : rawUrl;
+
 // Clean trailing slashes and guarantee /api/v1 prefix exists
-const cleanUrl = rawUrl.replace(/\/+$/, '');
+const cleanUrl = resolvedUrl.replace(/\/+$/, '');
 const BASE_URL = cleanUrl.endsWith('/api/v1') ? cleanUrl : `${cleanUrl}/api/v1`;
 
 export const api = axios.create({
@@ -26,6 +45,10 @@ export const api = axios.create({
 // Helper utilities for secure token persistence
 export const getStoredToken = async (): Promise<string | null> => {
   try {
+    if (Platform.OS === 'web') {
+      webToken = webToken || getWebToken();
+      return webToken;
+    }
     return await SecureStore.getItemAsync(TOKEN_KEY);
   } catch (error) {
     console.error('[API] Failed to fetch auth token from SecureStore:', error);
@@ -35,6 +58,11 @@ export const getStoredToken = async (): Promise<string | null> => {
 
 export const setStoredToken = async (token: string): Promise<void> => {
   try {
+    if (Platform.OS === 'web') {
+      webToken = token;
+      sessionStorage.setItem(TOKEN_KEY, token);
+      return;
+    }
     await SecureStore.setItemAsync(TOKEN_KEY, token);
   } catch (error) {
     console.error('[API] Failed to save auth token to SecureStore:', error);
@@ -43,6 +71,11 @@ export const setStoredToken = async (token: string): Promise<void> => {
 
 export const removeStoredToken = async (): Promise<void> => {
   try {
+    if (Platform.OS === 'web') {
+      webToken = null;
+      sessionStorage.removeItem(TOKEN_KEY);
+      return;
+    }
     await SecureStore.deleteItemAsync(TOKEN_KEY);
   } catch (error) {
     console.error('[API] Failed to delete auth token from SecureStore:', error);

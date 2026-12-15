@@ -9,26 +9,31 @@ import {
     KeyboardAvoidingView,
     Platform,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Phone, ArrowRight, PlayCircle } from 'lucide-react-native';
 import { colors, layout, typography } from '../../theme';
 import { BigButton } from '../../components/BigButton';
 import { SpeakOnMount } from '../../components/SpeakOnMount';
 import { ErrorSpeaker } from '../../components/ErrorSpeaker';
 import { useAuthStore } from '../../stores/authStore';
+import { useTranslation } from '../../hooks/useTranslation';
 
 export default function LoginScreen() {
     const router = useRouter();
+    const { returnTo } = useLocalSearchParams<{ returnTo?: string }>();
     const { sendOtp, enableDemoMode, isLoading } = useAuthStore();
+    const { t } = useTranslation();
     const [phoneNumber, setPhoneNumber] = useState<string>('');
     const [errorMessage, setErrorMessage] = useState<string>('');
+    const returnToPreview = returnTo === '/listing/preview';
+    const returnToCatalog = returnTo === '/catalog';
 
     const handleSendOtp = async () => {
         setErrorMessage('');
         const cleanNumber = phoneNumber.replace(/\D/g, '');
 
         if (cleanNumber.length !== 10) {
-            setErrorMessage('कृपया 10 अंकों का मोबाइल नंबर दर्ज करें (Enter 10-digit number)');
+            setErrorMessage(t('invalidPhone'));
             return;
         }
 
@@ -36,30 +41,46 @@ export default function LoginScreen() {
         const success = await sendOtp(fullPhone);
 
         if (success) {
-            router.push({ pathname: '/(auth)/otp', params: { phone: fullPhone } });
+            router.push({
+                pathname: '/(auth)/otp',
+                params: {
+                    phone: fullPhone,
+                    ...(returnToPreview
+                        ? { returnTo: '/listing/preview' }
+                        : returnToCatalog
+                            ? { returnTo: '/catalog' }
+                            : {}),
+                },
+            });
         } else {
-            setErrorMessage('OTP भेजने में समस्या हुई। फिर कोशिश करें। (Failed to send OTP)');
+            setErrorMessage(t('otpSendFailed'));
         }
     };
 
     const handleDemoBypass = async () => {
         setErrorMessage('');
-        await enableDemoMode();
-        router.replace('/(tabs)');
+        const success = await enableDemoMode();
+        if (success) {
+            router.replace(
+                returnToPreview ? '/listing/preview' : returnToCatalog ? '/catalog' : '/(tabs)'
+            );
+        } else {
+            setErrorMessage(t('otpFailure'));
+        }
     };
 
     return (
         <SafeAreaView style={styles.safeArea}>
-            <SpeakOnMount text="अपना 10 अंकों का मोबाइल नंबर दर्ज करें (Enter your 10 digit mobile number)" />
+            <SpeakOnMount text={t('loginSubtitle')} />
 
             <KeyboardAvoidingView
                 behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
                 style={styles.container}
             >
                 <View style={styles.header}>
-                    <Text style={styles.title}>लॉगिन करें (Login)</Text>
+                    <Text style={styles.title}>{t('loginTitle')}</Text>
                     <Text style={styles.subtitle}>
-                        ओटीपी (OTP) पाने के लिए अपना फोन नंबर डालें
+                        {t('loginSubtitle')}
                     </Text>
                 </View>
 
@@ -81,7 +102,7 @@ export default function LoginScreen() {
                 </View>
 
                 <BigButton
-                    title="ओटीपी (OTP) भेजें"
+                    title={t('sendOtp')}
                     icon={ArrowRight}
                     size="large"
                     loading={isLoading}
@@ -90,7 +111,7 @@ export default function LoginScreen() {
 
                 {/* Demo Bypass Option for SIH Jury Evaluation */}
                 <View style={styles.demoSection}>
-                    <Text style={styles.demoDivider}>— या / OR —</Text>
+                    <Text style={styles.demoDivider}>— {t('or')} —</Text>
                     <TouchableOpacity
                         activeOpacity={0.8}
                         onPress={handleDemoBypass}
@@ -98,7 +119,7 @@ export default function LoginScreen() {
                     >
                         <PlayCircle size={24} color={colors.accent} />
                         <Text style={styles.demoButtonText}>
-                            डेमो लॉगिन (Quick Demo Login)
+                            {t('demoLogin')}
                         </Text>
                     </TouchableOpacity>
                 </View>

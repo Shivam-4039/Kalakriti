@@ -1,12 +1,10 @@
 import { useState, useCallback } from 'react';
 import { speakText, stopSpeech } from '../services/speech';
-import { useAuthStore } from '../stores/authStore';
-import { DEFAULT_LANGUAGE_CODE } from '../constants/languages';
+import { useLanguageStore } from '../stores/languageStore';
 
 export const useTTS = () => {
   const [isSpeaking, setIsSpeaking] = useState<boolean>(false);
-  const artisan = useAuthStore((state) => state.artisan);
-  const userLanguage = artisan?.language_code || DEFAULT_LANGUAGE_CODE;
+  const userLanguage = useLanguageStore((state) => state.languageCode);
 
   const speak = useCallback(
     async (text: string, customLanguageCode?: string) => {

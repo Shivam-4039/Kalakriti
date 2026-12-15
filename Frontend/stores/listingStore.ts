@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { Platform } from 'react-native';
 import { api } from '../services/api';
 import { uploadImage } from '../services/camera';
 
@@ -24,6 +25,8 @@ interface ListingState {
   // Extracted fields and status flags
   extractedFields: ExtractedProductFields;
   readbackAudioBase64: string | null;
+  voiceError: string | null;
+  submissionError: string | null;
   isProcessingVoice: boolean;
   isProcessingImage: boolean;
   isSubmitting: boolean;
@@ -33,6 +36,7 @@ interface ListingState {
   setAudioUri: (uri: string) => void;
   setImageUri: (uri: string) => void;
   updateExtractedFields: (fields: Partial<ExtractedProductFields>) => void;
+  processTextInput: (description: string) => boolean;
   
   processVoiceInput: (audioUri: string, languageCode: string) => Promise<boolean>;
   processCapturedImage: (imageUri: string) => Promise<boolean>;
@@ -58,6 +62,8 @@ export const useListingStore = create<ListingState>((set, get) => ({
   enhancedImageUrl: null,
   extractedFields: initialFields,
   readbackAudioBase64: null,
+  voiceError: null,
+  submissionError: null,
   isProcessingVoice: false,
   isProcessingImage: false,
   isSubmitting: false,
@@ -71,18 +77,58 @@ export const useListingStore = create<ListingState>((set, get) => ({
       extractedFields: { ...state.extractedFields, ...fields },
     })),
 
+  processTextInput: (description: string) => {
+    const trimmedDescription = description.trim();
+    if (!trimmedDescription) return false;
+
+    const title =
+      trimmedDescription.split(/[.!?\r\n]/, 1)[0].trim() || trimmedDescription;
+
+    set({
+      conversationId: null,
+      audioUri: null,
+      extractedFields: {
+        ...initialFields,
+        title: title.slice(0, 120),
+        description: trimmedDescription,
+      },
+      readbackAudioBase64: null,
+      voiceError: null,
+      currentStep: 2,
+    });
+    return true;
+  },
+
   // Send voice recording WAV to backend POST /voice/process
   processVoiceInput: async (audioUri: string, languageCode: string) => {
     try {
-      set({ isProcessingVoice: true, audioUri });
+      set({ isProcessingVoice: true, audioUri, voiceError: null });
 
-      const filename = audioUri.split('/').pop() || 'recording.wav';
       const formData = new FormData();
-      formData.append('audio_file', {
-        uri: audioUri,
-        name: filename,
-        type: 'audio/wav',
-      } as unknown as Blob);
+      if (Platform.OS === 'web') {
+        const recordingResponse = await fetch(audioUri);
+        if (!recordingResponse.ok) {
+          throw new Error('Could not read the recorded audio.');
+        }
+        const audioBlob = await recordingResponse.blob();
+        if (audioBlob.size < 100) {
+          throw new Error('The audio recording is empty or too short.');
+        }
+
+        const mimeType = audioBlob.type || 'audio/webm';
+        const extension = mimeType.split('/')[1]?.split(';')[0] || 'webm';
+        formData.append('audio_file', audioBlob, `recording.${extension}`);
+      } else {
+        const filename =
+          audioUri.split('/').pop() ||
+          (Platform.OS === 'android' ? 'recording.3gp' : 'recording.wav');
+        const type = Platform.OS === 'android' ? 'audio/3gpp' : 'audio/wav';
+        formData.append('audio_file', {
+          uri: audioUri,
+          name: filename,
+          type,
+        } as unknown as Blob);
+      }
       formData.append('language_code', languageCode);
 
       if (get().conversationId) {
@@ -94,9 +140,7 @@ export const useListingStore = create<ListingState>((set, get) => ({
         extracted_fields?: ExtractedProductFields;
         readback_audio?: string;
         readback_audio_base64?: string;
-      }>('/voice/process', formData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      });
+      }>('/voice/process', formData);
 
       const data = response.data;
       const readbackAudio = data.readback_audio || data.readback_audio_base64 || null;
@@ -111,6 +155,9 @@ export const useListingStore = create<ListingState>((set, get) => ({
       return true;
     } catch (error) {
       console.error('[ListingStore] Voice processing error:', error);
+      set({
+        voiceError: error instanceof Error ? error.message : String(error),
+      });
       return false;
     } finally {
       set({ isProcessingVoice: false });
@@ -145,7 +192,7 @@ export const useListingStore = create<ListingState>((set, get) => ({
   // Submit approved product to POST /products
   approveAndPublishProduct: async () => {
     try {
-      set({ isSubmitting: true });
+      set({ isSubmitting: true, submissionError: null });
       const { conversationId, extractedFields, enhancedImageUrl, imageUri } = get();
 
       // Approve extraction log with voice backend if conversation exists
@@ -177,6 +224,9 @@ export const useListingStore = create<ListingState>((set, get) => ({
       return true;
     } catch (error) {
       console.error('[ListingStore] Final submission error:', error);
+      set({
+        submissionError: error instanceof Error ? error.message : String(error),
+      });
       return false;
     } finally {
       set({ isSubmitting: false });
@@ -192,6 +242,8 @@ export const useListingStore = create<ListingState>((set, get) => ({
       enhancedImageUrl: null,
       extractedFields: initialFields,
       readbackAudioBase64: null,
+      voiceError: null,
+      submissionError: null,
       isProcessingVoice: false,
       isProcessingImage: false,
       isSubmitting: false,

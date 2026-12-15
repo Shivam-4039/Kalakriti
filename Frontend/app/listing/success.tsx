@@ -9,9 +9,11 @@ import { BigButton } from '../../components/BigButton';
 import { NetworkBanner } from '../../components/NetworkBanner';
 import { useListingStore } from '../../stores/listingStore';
 import { api } from '../../services/api';
+import { useTranslation } from '../../hooks/useTranslation';
 
 export default function ListingSuccessScreen() {
     const router = useRouter();
+    const { t } = useTranslation();
     const { createdProductId, resetListing } = useListingStore();
     const [qrUrl, setQrUrl] = useState<string>('');
 
@@ -39,43 +41,41 @@ export default function ListingSuccessScreen() {
     return (
         <SafeAreaView style={styles.safeArea}>
             <NetworkBanner />
-            <SpeakOnMount text="बधाई हो! आपका सामान जुड़ गया है और QR कोड तैयार है।" />
+            <SpeakOnMount text={`${t('successTitle')} ${t('qrTitle')}`} />
 
             <ScrollView contentContainerStyle={styles.container}>
                 <View style={styles.successBadge}>
                     <CheckCircle2 size={64} color={colors.success} />
                 </View>
 
-                <Text style={styles.title}>बधाई हो! (Success)</Text>
-                <Text style={styles.subtitle}>
-                    आपका सामान ONDC नेटवर्क से जुड़ गया है।
-                </Text>
+                <Text style={styles.title}>{t('successTitle')}</Text>
+                <Text style={styles.subtitle}>{t('successSubtitle')}</Text>
 
                 {/* Generated QR Code Card */}
                 <View style={styles.qrCard}>
-                    <Text style={styles.qrHeader}>सामान का QR कोड</Text>
+                    <Text style={styles.qrHeader}>{t('qrTitle')}</Text>
                     <Text style={styles.qrSub}>
-                        खरीदार इसे स्कैन करके सीधा सामान खरीद सकते हैं
+                        {t('qrSubtitle')}
                     </Text>
 
                     <View style={styles.qrWrapper}>
                         {qrUrl ? (
                             <QRCode value={qrUrl} size={180} />
                         ) : (
-                            <Text>QR लोड हो रहा है...</Text>
+                            <Text>{t('qrLoading')}</Text>
                         )}
                     </View>
                 </View>
 
                 <BigButton
-                    title="कैटलॉग देखें (View Catalog)"
+                    title={t('viewCatalog')}
                     icon={Package}
                     size="large"
                     onPress={() => handleFinish('/(tabs)/catalog')}
                 />
 
                 <BigButton
-                    title="मुख्य पृष्ठ (Home)"
+                    title={t('home')}
                     icon={Home}
                     variant="outline"
                     onPress={() => handleFinish('/(tabs)')}

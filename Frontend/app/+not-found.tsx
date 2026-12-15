@@ -5,24 +5,26 @@ import { HelpCircle, Home } from 'lucide-react-native';
 import { colors, layout, typography } from '../theme';
 import { BigButton } from '../components/BigButton';
 import { SpeakOnMount } from '../components/SpeakOnMount';
+import { useTranslation } from '../hooks/useTranslation';
 
 export default function NotFoundScreen() {
     const router = useRouter();
+    const { t } = useTranslation();
 
     return (
         <SafeAreaView style={styles.safeArea}>
-            <SpeakOnMount text="यह पेज नहीं मिला। मुख्य स्क्रीन पर वापस जाने के लिए नीचे का बटन दबाएं।" />
+            <SpeakOnMount text={`${t('notFound')}. ${t('goHome')}`} />
 
             <View style={styles.container}>
                 <HelpCircle size={80} color={colors.accent} style={styles.icon} />
 
-                <Text style={styles.title}>पेज नहीं मिला (Page Not Found)</Text>
+                <Text style={styles.title}>{t('notFound')}</Text>
                 <Text style={styles.subtitle}>
-                    आप जिस पेज को ढूंढ रहे हैं वह मौजूद नहीं है या हटा दिया गया है।
+                    {t('notFoundDescription')}
                 </Text>
 
                 <BigButton
-                    title="मुख्य स्क्रीन पर जाएं (Go Home)"
+                    title={t('goHome')}
                     icon={Home}
                     size="large"
                     onPress={() => router.replace('/(tabs)')}

@@ -19,9 +19,12 @@ import { ErrorSpeaker } from '../../components/ErrorSpeaker';
 import { BigButton } from '../../components/BigButton';
 import { NetworkBanner } from '../../components/NetworkBanner';
 import { useListingStore } from '../../stores/listingStore';
+import { useAuthStore } from '../../stores/authStore';
+import { useTranslation } from '../../hooks/useTranslation';
 
 export default function ListingPreviewScreen() {
     const router = useRouter();
+    const { t } = useTranslation();
     const {
         extractedFields,
         updateExtractedFields,
@@ -33,15 +36,35 @@ export default function ListingPreviewScreen() {
     } = useListingStore();
 
     const [errorMessage, setErrorMessage] = useState<string>('');
+    const [requiresSignIn, setRequiresSignIn] = useState<boolean>(false);
     const displayImage = enhancedImageUrl || imageUri;
 
     const handlePublish = async () => {
         setErrorMessage('');
+        setRequiresSignIn(false);
+
+        if (!useAuthStore.getState().isAuthenticated) {
+            setRequiresSignIn(true);
+            setErrorMessage(t('publishAuthRequired'));
+            return;
+        }
+
         const success = await approveAndPublishProduct();
         if (success) {
             router.push('/listing/success');
         } else {
-            setErrorMessage('सामान जोडने में समस्या हुई। फिर प्रयास करें।');
+            const submissionError =
+                useListingStore.getState().submissionError || '';
+            const authFailed = /not authenticated|unauthorized|token/i.test(
+                submissionError
+            );
+            if (authFailed) {
+                await useAuthStore.getState().logout();
+                setRequiresSignIn(true);
+            }
+            setErrorMessage(
+                authFailed ? t('publishAuthRequired') : t('reviewError')
+            );
         }
     };
 
@@ -49,18 +72,29 @@ export default function ListingPreviewScreen() {
         <SafeAreaView style={styles.safeArea}>
             <NetworkBanner />
             <StepIndicator currentStep={3} />
-            <SpeakOnMount text="जानकारी की जांच करें। अगर सब सही है तो हरा बटन दबाएं।" />
+            <SpeakOnMount text={t('reviewTitle')} />
 
             <ScrollView contentContainerStyle={styles.container}>
-                <Text style={styles.title}>जानकारी की जांच करें</Text>
+                <Text style={styles.title}>{t('reviewTitle')}</Text>
 
                 {errorMessage ? <ErrorSpeaker message={errorMessage} /> : null}
+                {requiresSignIn ? (
+                    <BigButton
+                        title={t('loginTitle')}
+                        onPress={() =>
+                            router.push({
+                                pathname: '/(auth)/login',
+                                params: { returnTo: '/listing/preview' },
+                            })
+                        }
+                    />
+                ) : null}
 
                 {/* Readback Audio Player */}
                 {readbackAudioBase64 ? (
                     <AudioPlayer
                         base64Audio={readbackAudioBase64}
-                        title="निकाली गई जानकारी सुनें"
+                        title={t('listenExtracted')}
                     />
                 ) : null}
 
@@ -72,7 +106,7 @@ export default function ListingPreviewScreen() {
                 {/* Editable Fields Form */}
                 <View style={styles.card}>
                     <View style={styles.fieldGroup}>
-                        <Text style={styles.label}>सामान का नाम (Title)</Text>
+                        <Text style={styles.label}>{t('productName')}</Text>
                         <TextInput
                             style={styles.input}
                             value={extractedFields.title || ''}
@@ -81,7 +115,7 @@ export default function ListingPreviewScreen() {
                     </View>
 
                     <View style={styles.fieldGroup}>
-                        <Text style={styles.label}>कीमत ₹ (Price)</Text>
+                        <Text style={styles.label}>{t('price')} ₹</Text>
                         <TextInput
                             style={styles.input}
                             keyboardType="number-pad"
@@ -91,7 +125,7 @@ export default function ListingPreviewScreen() {
                     </View>
 
                     <View style={styles.fieldGroup}>
-                        <Text style={styles.label}>कला का प्रकार (Craft Type)</Text>
+                        <Text style={styles.label}>{t('craftType')}</Text>
                         <TextInput
                             style={styles.input}
                             value={extractedFields.craft_type || ''}
@@ -100,7 +134,7 @@ export default function ListingPreviewScreen() {
                     </View>
 
                     <View style={styles.fieldGroup}>
-                        <Text style={styles.label}>विवरण (Description)</Text>
+                        <Text style={styles.label}>{t('description')}</Text>
                         <TextInput
                             style={[styles.input, styles.multilineInput]}
                             multiline
@@ -112,7 +146,7 @@ export default function ListingPreviewScreen() {
                 </View>
 
                 <BigButton
-                    title="सब सही है - जोड़ें (Publish)"
+                    title={t('publish')}
                     icon={Check}
                     size="large"
                     variant="accent"
@@ -121,7 +155,7 @@ export default function ListingPreviewScreen() {
                 />
             </ScrollView>
 
-            <FloatingMicHelp helpText="सभी जानकारी सही होने पर 'सब सही है' बटन दबाएं।" />
+            <FloatingMicHelp helpText={`${t('reviewTitle')}. ${t('publish')}`} />
         </SafeAreaView>
     );
 }

@@ -11,9 +11,11 @@ import { ErrorSpeaker } from '../../components/ErrorSpeaker';
 import { BigButton } from '../../components/BigButton';
 import { NetworkBanner } from '../../components/NetworkBanner';
 import { useListingStore } from '../../stores/listingStore';
+import { useTranslation } from '../../hooks/useTranslation';
 
 export default function PhotoCaptureScreen() {
     const router = useRouter();
+    const { t } = useTranslation();
     const cameraRef = useRef<CameraView | null>(null);
     const [permission, requestPermission] = useCameraPermissions();
 
@@ -30,11 +32,11 @@ export default function PhotoCaptureScreen() {
             <SafeAreaView style={styles.safeArea}>
                 <View style={styles.permissionContainer}>
                     <Camera size={64} color={colors.accent} />
-                    <Text style={styles.permissionTitle}>कैमरा अनुमति दें (Allow Camera)</Text>
+                    <Text style={styles.permissionTitle}>{t('cameraPermission')}</Text>
                     <Text style={styles.permissionSubtitle}>
-                        सामान की फोटो खींचने के लिए कैमरा एक्सेस ज़रूरी है।
+                        {t('cameraDescription')}
                     </Text>
-                    <BigButton title="अनुमति दें (Grant Permission)" onPress={requestPermission} />
+                    <BigButton title={t('grantPermission')} onPress={requestPermission} />
                 </View>
             </SafeAreaView>
         );
@@ -49,7 +51,7 @@ export default function PhotoCaptureScreen() {
                 }
             }
         } catch {
-            setErrorMessage('फोटो लेने में समस्या हुई। फिर कोशिश करें।');
+            setErrorMessage(t('photoError'));
         }
     };
 
@@ -59,7 +61,7 @@ export default function PhotoCaptureScreen() {
         if (success) {
             router.push('/listing/preview');
         } else {
-            setErrorMessage('फोटो अपलोड नहीं हो सकी। फिर कोशिश करें।');
+            setErrorMessage(t('uploadError'));
         }
     };
 
@@ -67,7 +69,7 @@ export default function PhotoCaptureScreen() {
         <SafeAreaView style={styles.safeArea}>
             <NetworkBanner />
             <StepIndicator currentStep={2} />
-            <SpeakOnMount text="सामान की साफ फोटो खींचें।" />
+            <SpeakOnMount text={t('cameraDescription')} />
 
             <View style={styles.container}>
                 <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
@@ -82,7 +84,7 @@ export default function PhotoCaptureScreen() {
                         <View style={styles.buttonRow}>
                             <View style={{ flex: 1, marginRight: layout.spacing.xs }}>
                                 <BigButton
-                                    title="फिर से खींचें"
+                                    title={t('retakePhoto')}
                                     icon={RefreshCw}
                                     variant="outline"
                                     onPress={() => setPreviewUri(null)}
@@ -90,7 +92,7 @@ export default function PhotoCaptureScreen() {
                             </View>
                             <View style={{ flex: 1, marginLeft: layout.spacing.xs }}>
                                 <BigButton
-                                    title="सही है (Confirm)"
+                                    title={t('confirmPhoto')}
                                     icon={ArrowRight}
                                     loading={isProcessingImage}
                                     onPress={handleConfirmPhoto}
@@ -115,7 +117,7 @@ export default function PhotoCaptureScreen() {
                 )}
             </View>
 
-            <FloatingMicHelp helpText="सफेद गोल बटन को दबाकर सामान की फोटो खींचें।" />
+            <FloatingMicHelp helpText={t('cameraDescription')} />
         </SafeAreaView>
     );
 }

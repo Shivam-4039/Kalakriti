@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Volume2, Play, Square } from 'lucide-react-native';
 import { colors, layout, typography } from '../theme';
 import { playBase64Audio, stopAudioPlayback } from '../services/audio';
+import { useTranslation } from '../hooks/useTranslation';
 
 interface AudioPlayerProps {
     base64Audio: string;
@@ -11,9 +12,10 @@ interface AudioPlayerProps {
 
 export const AudioPlayer: React.FC<AudioPlayerProps> = ({
     base64Audio,
-    title = 'आवाज़ सुनें (Listen Audio)',
+    title,
 }) => {
     const [isPlaying, setIsPlaying] = useState<boolean>(false);
+    const { t } = useTranslation();
 
     const handleTogglePlay = async () => {
         if (isPlaying) {
@@ -32,7 +34,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
         <View style={styles.card}>
             <View style={styles.header}>
                 <Volume2 size={24} color={colors.accent} style={styles.headerIcon} />
-                <Text style={styles.title}>{title}</Text>
+                <Text style={styles.title}>{title || t('listen')}</Text>
             </View>
 
             <TouchableOpacity
@@ -46,12 +48,12 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
                 {isPlaying ? (
                     <>
                         <Square size={20} color="#FFFFFF" fill="#FFFFFF" />
-                        <Text style={styles.buttonText}>रोकें (Stop)</Text>
+                        <Text style={styles.buttonText}>{t('stop')}</Text>
                     </>
                 ) : (
                     <>
                         <Play size={20} color="#FFFFFF" fill="#FFFFFF" />
-                        <Text style={styles.buttonText}>सुनें (Play)</Text>
+                        <Text style={styles.buttonText}>{t('play')}</Text>
                     </>
                 )}
             </TouchableOpacity>

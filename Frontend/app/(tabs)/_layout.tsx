@@ -2,8 +2,11 @@ import React from 'react';
 import { Tabs } from 'expo-router';
 import { Home, Package, User } from 'lucide-react-native';
 import { colors, layout, typography } from '../../theme';
+import { useTranslation } from '../../hooks/useTranslation';
 
 export default function TabsLayout() {
+    const { t } = useTranslation();
+
     return (
         <Tabs
             screenOptions={{
@@ -27,21 +30,21 @@ export default function TabsLayout() {
             <Tabs.Screen
                 name="index"
                 options={{
-                    title: 'होम (Home)',
+                    title: t('homeTab'),
                     tabBarIcon: ({ color, size }) => <Home size={size || 26} color={color} />,
                 }}
             />
             <Tabs.Screen
                 name="catalog"
                 options={{
-                    title: 'सामान (Catalog)',
+                    title: t('catalogTab'),
                     tabBarIcon: ({ color, size }) => <Package size={size || 26} color={color} />,
                 }}
             />
             <Tabs.Screen
                 name="profile"
                 options={{
-                    title: 'प्रोफाइल (Profile)',
+                    title: t('profileTab'),
                     tabBarIcon: ({ color, size }) => <User size={size || 26} color={color} />,
                 }}
             />

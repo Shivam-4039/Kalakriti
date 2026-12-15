@@ -1,7 +1,7 @@
 import React, { useCallback, useState } from 'react';
 import { View, Text, StyleSheet, SafeAreaView, ScrollView, RefreshControl } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
-import { PlusCircle, Package, Globe, Mic } from 'lucide-react-native';
+import { PlusCircle, Package, Globe, Mic, DollarSign } from 'lucide-react-native';
 import { colors, layout, typography } from '../../theme';
 import { BigButton } from '../../components/BigButton';
 import { SpeakOnMount } from '../../components/SpeakOnMount';
@@ -9,10 +9,12 @@ import { FloatingMicHelp } from '../../components/FloatingMicHelp';
 import { NetworkBanner } from '../../components/NetworkBanner';
 import { useAuthStore } from '../../stores/authStore';
 import { api } from '../../services/api';
+import { useTranslation } from '../../hooks/useTranslation';
 
 export default function HomeScreen() {
     const router = useRouter();
     const artisan = useAuthStore((state) => state.artisan);
+    const { t } = useTranslation();
 
     const [productCount, setProductCount] = useState<number>(0);
     const [ondcCount, setOndcCount] = useState<number>(0);
@@ -43,7 +45,7 @@ export default function HomeScreen() {
     return (
         <SafeAreaView style={styles.safeArea}>
             <NetworkBanner />
-            <SpeakOnMount text="सामान बेचने के लिए नीचे का माइक बटन दबाएं और बोलकर बतायें (Press mic button below to list products by speaking)" />
+            <SpeakOnMount text={`${t('addItemDescription')} ${t('startListing')}`} />
 
             <ScrollView
                 contentContainerStyle={styles.container}
@@ -53,8 +55,8 @@ export default function HomeScreen() {
             >
                 {/* Welcome Header */}
                 <View style={styles.header}>
-                    <Text style={styles.greeting}>नमस्ते (Hello),</Text>
-                    <Text style={styles.artisanName}>{artisan?.name || 'कारीगर साथी'}</Text>
+                    <Text style={styles.greeting}>{t('hello')},</Text>
+                    <Text style={styles.artisanName}>{artisan?.name || t('artisan')}</Text>
                 </View>
 
                 {/* Core Stats Overview */}
@@ -62,13 +64,13 @@ export default function HomeScreen() {
                     <View style={styles.statCard}>
                         <Package size={28} color={colors.accent} />
                         <Text style={styles.statNumber}>{productCount}</Text>
-                        <Text style={styles.statLabel}>कुल सामान (Total)</Text>
+                        <Text style={styles.statLabel}>{t('totalItems')}</Text>
                     </View>
 
                     <View style={styles.statCard}>
                         <Globe size={28} color={colors.success} />
                         <Text style={styles.statNumber}>{ondcCount}</Text>
-                        <Text style={styles.statLabel}>ONDC पर लाइव (Live)</Text>
+                        <Text style={styles.statLabel}>{t('liveOn')}</Text>
                     </View>
                 </View>
 
@@ -76,14 +78,14 @@ export default function HomeScreen() {
                 <View style={styles.heroCard}>
                     <View style={styles.heroHeader}>
                         <Mic size={32} color={colors.primary} />
-                        <Text style={styles.heroTitle}>नया सामान जोड़ें (Add Item)</Text>
+                        <Text style={styles.heroTitle}>{t('addItem')}</Text>
                     </View>
                     <Text style={styles.heroDescription}>
-                        लिखने की ज़रूरत नहीं है। बस बोलकर और फोटो खींचकर सामान ONDC पर बेचें।
+                        {t('addItemDescription')}
                     </Text>
 
                     <BigButton
-                        title="बोलकर सामान जोड़ें (Start Listing)"
+                        title={t('startListing')}
                         icon={PlusCircle}
                         size="large"
                         variant="primary"
@@ -93,14 +95,21 @@ export default function HomeScreen() {
 
                 {/* Quick Nav Button to Catalog */}
                 <BigButton
-                    title="मेरा सामान देखें (View Catalog)"
+                    title={t('viewCatalog')}
                     icon={Package}
                     variant="outline"
                     onPress={() => router.push('/(tabs)/catalog')}
                 />
+
+                <BigButton
+                    title="Saree price estimator"
+                    icon={DollarSign}
+                    variant="secondary"
+                    onPress={() => router.push('/pricing')}
+                />
             </ScrollView>
 
-            <FloatingMicHelp helpText="सामान जोड़ने के लिए काले बटन को दबाएं और आवाज़ में विवरण दें।" />
+            <FloatingMicHelp helpText={t('addItemDescription')} />
         </SafeAreaView>
     );
 }

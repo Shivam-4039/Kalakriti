@@ -14,20 +14,27 @@ import { colors, layout, typography } from '../../theme';
 import { BigButton } from '../../components/BigButton';
 import { SpeakOnMount } from '../../components/SpeakOnMount';
 import { FloatingMicHelp } from '../../components/FloatingMicHelp';
-import { SUPPORTED_LANGUAGES, Language } from '../../constants/languages';
+import {
+    SUPPORTED_LANGUAGES,
+    Language,
+    LanguageCode,
+} from '../../constants/languages';
 import { LanguageChip } from '../../components/LanguageChip';
 import { NetworkBanner } from '../../components/NetworkBanner';
 import { useAuthStore } from '../../stores/authStore';
+import { useLanguageStore } from '../../stores/languageStore';
+import { useTranslation } from '../../hooks/useTranslation';
 
 export default function ProfileScreen() {
     const router = useRouter();
     const { artisan, updateProfile, logout, isLoading } = useAuthStore();
+    const languageCode = useLanguageStore((state) => state.languageCode);
+    const setLanguage = useLanguageStore((state) => state.setLanguage);
+    const { t } = useTranslation();
 
     const [name, setName] = useState<string>(artisan?.name || '');
     const [craftType, setCraftType] = useState<string>(artisan?.craft_type || '');
-    const [selectedLang, setSelectedLang] = useState<string>(
-        artisan?.language_code || 'hi'
-    );
+    const [selectedLang, setSelectedLang] = useState<LanguageCode>(languageCode);
 
     const handleSave = async () => {
         const success = await updateProfile({
@@ -37,20 +44,20 @@ export default function ProfileScreen() {
         });
 
         if (success) {
-            Alert.alert('सफलता (Success)', 'प्रोफ़ाइल अपडेट हो गई है!');
+            Alert.alert(t('publishSuccess'), t('profileSaved'));
         } else {
-            Alert.alert('त्रुटि (Error)', 'प्रोफ़ाइल अपडेट नहीं हो सकी।');
+            Alert.alert(t('errorTitle'), t('profileSaveFailure'));
         }
     };
 
     const handleLogout = () => {
         Alert.alert(
-            'लॉगआउट (Logout)',
-            'क्या आप बाहर निकलना चाहते हैं?',
+            t('logout'),
+            t('logoutConfirmation'),
             [
-                { text: 'नहीं (Cancel)', style: 'cancel' },
+                { text: t('cancel'), style: 'cancel' },
                 {
-                    text: 'हाँ (Logout)',
+                    text: t('logout'),
                     style: 'destructive',
                     onPress: async () => {
                         await logout();
@@ -64,7 +71,7 @@ export default function ProfileScreen() {
     return (
         <SafeAreaView style={styles.safeArea}>
             <NetworkBanner />
-            <SpeakOnMount text="यह आपकी प्रोफाइल है। यहाँ आप नाम और भाषा बदल सकते हैं।" />
+            <SpeakOnMount text={`${t('profileTab')}. ${t('language')}.`} />
 
             <ScrollView contentContainerStyle={styles.container}>
                 <View style={styles.header}>
@@ -78,46 +85,49 @@ export default function ProfileScreen() {
                 <View style={styles.freeBanner}>
                     <ShieldCheck size={24} color={colors.success} />
                     <Text style={styles.freeBannerText}>
-                        कलाकृति कारीगरों के लिए 100% मुफ्त है।
+                        {t('profileFree')}
                     </Text>
                 </View>
 
                 {/* Profile Form */}
                 <View style={styles.formGroup}>
-                    <Text style={styles.label}>आपका नाम (Name)</Text>
+                    <Text style={styles.label}>{t('name')}</Text>
                     <TextInput
                         style={styles.input}
                         value={name}
                         onChangeText={setName}
-                        placeholder="नाम लिखें..."
+                        placeholder={t('namePlaceholder')}
                     />
                 </View>
 
                 <View style={styles.formGroup}>
-                    <Text style={styles.label}>हस्तकला प्रकार (Craft Type)</Text>
+                    <Text style={styles.label}>{t('craftType')}</Text>
                     <TextInput
                         style={styles.input}
                         value={craftType}
                         onChangeText={setCraftType}
-                        placeholder="जैसे: टेराकोटा, लकड़ी की नक्काशी"
+                        placeholder={t('craftPlaceholder')}
                     />
                 </View>
 
                 {/* Language Selection */}
-                <Text style={styles.sectionTitle}>भाषा बदलें (Select Language)</Text>
+                <Text style={styles.sectionTitle}>{t('language')}</Text>
                 <View style={styles.langGrid}>
                     {SUPPORTED_LANGUAGES.map((lang: Language) => (
                         <LanguageChip
                             key={lang.code}
                             language={lang}
                             isSelected={selectedLang === lang.code}
-                            onSelect={(selected) => setSelectedLang(selected.code)}
+                            onSelect={(selected) => {
+                                setSelectedLang(selected.code);
+                                void setLanguage(selected.code);
+                            }}
                         />
                     ))}
                 </View>
 
                 <BigButton
-                    title="प्रोफाइल सेव करें (Save Profile)"
+                    title={t('saveProfile')}
                     icon={Check}
                     size="large"
                     loading={isLoading}
@@ -126,7 +136,7 @@ export default function ProfileScreen() {
 
                 <View style={styles.logoutWrapper}>
                     <BigButton
-                        title="लॉगआउट करें (Logout)"
+                        title={t('logout')}
                         icon={LogOut}
                         variant="danger"
                         onPress={handleLogout}
@@ -134,7 +144,7 @@ export default function ProfileScreen() {
                 </View>
             </ScrollView>
 
-            <FloatingMicHelp helpText="अपनी प्रोफाइल जानकारी बदलने के बाद सेव बटन दबाएं।" />
+            <FloatingMicHelp helpText={`${t('language')} ${t('saveProfile')}`} />
         </SafeAreaView>
     );
 }

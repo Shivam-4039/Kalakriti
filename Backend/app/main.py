@@ -1,13 +1,18 @@
 """Kalakriti Backend Application Entrypoint — FastAPI ASGI application."""
 
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Any, AsyncGenerator
 
 from fastapi import FastAPI, status
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.responses import Response
+from starlette.types import Scope
 
-from app.config import settings
+from app.config import PROJECT_ROOT, settings
 from app.routers import (
     auth,
     b2b,
@@ -59,6 +64,24 @@ app.add_middleware(
 # Router Ingestion (/api/v1)
 # ---------------------------------------------------------------------------
 API_PREFIX = "/api/v1"
+FRONTEND_BUILD_DIR = PROJECT_ROOT / "Frontend" / "dist"
+
+
+class FrontendStaticFiles(StaticFiles):
+    async def get_response(self, path: str, scope: Scope) -> Response:
+        try:
+            return await super().get_response(path, scope)
+        except StarletteHTTPException as error:
+            request_path = scope["path"]
+            if (
+                error.status_code != status.HTTP_404_NOT_FOUND
+                or request_path == API_PREFIX
+                or request_path.startswith(f"{API_PREFIX}/")
+                or Path(path).suffix
+            ):
+                raise
+            return await super().get_response("index.html", scope)
+
 
 app.include_router(auth.router, prefix=API_PREFIX)
 app.include_router(voice.router, prefix=API_PREFIX)
@@ -79,8 +102,12 @@ app.include_router(qr.router, prefix=API_PREFIX)
     status_code=status.HTTP_200_OK,
     summary="Root service banner",
 )
-async def root() -> dict[str, Any]:
+async def root() -> Any:
     """Root heartbeat check."""
+    frontend_index = FRONTEND_BUILD_DIR / "index.html"
+    if frontend_index.is_file():
+        return FileResponse(frontend_index)
+
     return {
         "service": "Kalakriti API",
         "version": "1.0.0",
@@ -104,4 +131,12 @@ async def health_check() -> JSONResponse:
             "environment": settings.environment,
             "database": "connected",
         },
+    )
+
+
+if FRONTEND_BUILD_DIR.is_dir():
+    app.mount(
+        "/",
+        FrontendStaticFiles(directory=FRONTEND_BUILD_DIR, html=True),
+        name="frontend",
     )

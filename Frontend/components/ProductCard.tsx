@@ -1,8 +1,9 @@
 import React from 'react';
 import { View, Text, StyleSheet, Image, TouchableOpacity } from 'react-native';
-import { QrCode, Globe, Trash2 } from 'lucide-react-native';
+import { QrCode, Globe, CircleOff, Trash2 } from 'lucide-react-native';
 import { colors, layout, typography } from '../theme';
 import { StatusPill, type StatusType } from './StatusPill';
+import { useTranslation } from '../hooks/useTranslation';
 
 export interface Product {
     id: string;
@@ -17,6 +18,7 @@ interface ProductCardProps {
     product: Product;
     onPress: () => void;
     onPublish?: () => void;
+    onUnlist?: () => void;
     onShowQR?: () => void;
     onDelete?: () => void;
 }
@@ -25,9 +27,13 @@ export const ProductCard: React.FC<ProductCardProps> = ({
     product,
     onPress,
     onPublish,
+    onUnlist,
     onShowQR,
     onDelete,
 }) => {
+    const { t } = useTranslation();
+    const isUnlisted = product.ondc_status?.toLowerCase() === 'unlisted';
+
     return (
         <TouchableOpacity
             activeOpacity={0.8}
@@ -68,7 +74,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                             style={styles.actionButton}
                         >
                             <QrCode size={20} color={colors.accent} />
-                            <Text style={styles.actionTextAccent}>QR कोड</Text>
+                            <Text style={styles.actionTextAccent}>{t('qrCode')}</Text>
                         </TouchableOpacity>
                     )}
 
@@ -78,7 +84,19 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                             style={[styles.actionButton, styles.publishBtn]}
                         >
                             <Globe size={18} color="#FFFFFF" />
-                            <Text style={styles.publishText}>ONDC पर बेचें</Text>
+                            <Text style={styles.publishText}>
+                                {isUnlisted ? t('listOnOndc') : t('sellOnOdc')}
+                            </Text>
+                        </TouchableOpacity>
+                    )}
+
+                    {onUnlist && product.ondc_status === 'published' && (
+                        <TouchableOpacity
+                            onPress={onUnlist}
+                            style={[styles.actionButton, styles.unlistBtn]}
+                        >
+                            <CircleOff size={18} color="#FFFFFF" />
+                            <Text style={styles.unlistText}>{t('unlistFromOndc')}</Text>
                         </TouchableOpacity>
                     )}
 
@@ -162,6 +180,15 @@ const styles = StyleSheet.create({
         backgroundColor: colors.success,
     },
     publishText: {
+        fontSize: typography.sizes.caption,
+        fontWeight: '700',
+        color: '#FFFFFF',
+        marginLeft: 4,
+    },
+    unlistBtn: {
+        backgroundColor: colors.error,
+    },
+    unlistText: {
         fontSize: typography.sizes.caption,
         fontWeight: '700',
         color: '#FFFFFF',

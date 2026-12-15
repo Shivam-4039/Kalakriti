@@ -45,3 +45,20 @@ out/
 *.swo
 .DS_Store
 Thumbs.db
+
+# Local project tracking (intentionally not committed)
+/PROJECT_CHANGELOG.md
+/PROJECT_CONTEXT.md
+
+# Local scraped snapshots and generated datasets pending terms review
+AI_Model/pricing/scraper/html_cache/*.html
+AI_Model/pricing/data/raw/*.json
+AI_Model/pricing/data/*.csv
+AI_Model/pricing/data/*.json
+AI_Model/pricing/artifacts/*.json
+AI_Model/gi_mapping/gi_registry.json
+AI_Model/gi_mapping/raw/*.csv
+AI_Model/gi_mapping/raw/pdf_cache/*.pdf
+AI_Model/trends/festival_calendar.json
+AI_Model/extract_run.log
+/ai_model_tree.txt

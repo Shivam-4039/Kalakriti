@@ -1,18 +1,20 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { colors, layout, typography } from '../theme';
+import { useTranslation } from '../hooks/useTranslation';
 
 interface StepIndicatorProps {
     currentStep: 1 | 2 | 3;
 }
 
-const steps = [
-    { step: 1, label: 'आवाज़ (Voice)' },
-    { step: 2, label: 'फोटो (Photo)' },
-    { step: 3, label: 'जांच (Review)' },
-];
-
 export const StepIndicator: React.FC<StepIndicatorProps> = ({ currentStep }) => {
+    const { t } = useTranslation();
+    const steps = [
+        { step: 1, label: t('stepVoice') },
+        { step: 2, label: t('stepPhoto') },
+        { step: 3, label: t('stepReview') },
+    ];
+
     return (
         <View style={styles.container}>
             {steps.map((item, index) => {
