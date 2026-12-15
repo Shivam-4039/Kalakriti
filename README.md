@@ -24,14 +24,14 @@ python -m pip install -r AI_Model\requirements.txt
 Push-Location Frontend
 npm install
 Pop-Location
-.\start_demo.ps1
+.\start_demo.ps1 -SkipPipeline
 ```
 
-Open `http://localhost:8000`, choose a language, select **Continue**, then use **Quick demo login** (local debug mode). From the dashboard, select **Saree price estimator**. The app screen is at `/pricing`; it requests options and estimates from the Backend, which reads the AI_Model metadata and cleaned listing data. The launcher reruns the cache-only AI pipeline, exports the Expo web build, and starts FastAPI serving both UI and API. Press Ctrl+C in the launcher terminal to stop it.
+Open `http://localhost:8000`, choose a language, select **Continue**, then use **Quick demo login** (local debug mode). From the dashboard, select **Saree price estimator**. The app screen is at `/pricing`; it requests options and estimates from the Backend, which reads the committed AI_Model metadata and cleaned listing data. `-SkipPipeline` uses those committed artifacts without scraping. To refresh and retrain from an authorized local IndiaMART cache, run `.\start_demo.ps1` without the switch. The launcher exports the Expo web build and starts FastAPI serving both UI and API. Press Ctrl+C in the launcher terminal to stop it.
 
 The demo does not require a separate Streamlit window. Streamlit remains available as an AI_Model-only preview; see [AI_Model/README.md](./AI_Model/README.md). Local demo login is for development only. On a browser with no saved language choice, Hindi is the initial default; choose another language once and the app saves that preference for the same browser origin.
 
-**Data publishing note:** IndiaMART HTML snapshots, raw scraped listings, and generated pricing datasets/artifacts are intentionally excluded from this GitHub push because their redistribution terms have not been reviewed. The current local checkout has these files, but a clean clone needs permitted local inputs/artifacts before `start_demo.ps1` can run successfully. Do not enable live fetching or publish those data until the terms are reviewed.
+**Data publishing note:** The cleaned 26-row demo dataset and model metadata are committed to enable the estimator. Raw listing dumps, cached IndiaMART HTML, cached PDFs, and other generated source data remain excluded because redistribution terms have not been reviewed. A clean clone can run the demo with `-SkipPipeline`; refreshing/retraining requires a permitted local HTML cache. Do not enable live fetching or publish raw source data until the terms are reviewed.
 
 ---
 

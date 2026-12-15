@@ -1,20 +1,35 @@
+param(
+    [switch]$SkipPipeline
+)
+
 $ErrorActionPreference = 'Stop'
 
 $projectRoot = $PSScriptRoot
 $aiModelDirectory = Join-Path $projectRoot 'AI_Model'
 $frontendDirectory = Join-Path $projectRoot 'Frontend'
 $backendDirectory = Join-Path $projectRoot 'Backend'
+$modelMetadataPath = Join-Path $aiModelDirectory 'pricing\artifacts\model_metadata.json'
+$cleanedDatasetPath = Join-Path $aiModelDirectory 'pricing\data\cleaned_dataset.csv'
 
-$env:EXTRACT_USE_LLM = '0'
-Push-Location $aiModelDirectory
-try {
-    python -u run_pipeline.py
-    if ($LASTEXITCODE -ne 0) {
-        throw "AI_Model pipeline failed with exit code $LASTEXITCODE."
+if ($SkipPipeline) {
+    foreach ($artifactPath in @($modelMetadataPath, $cleanedDatasetPath)) {
+        if (-not (Test-Path $artifactPath -PathType Leaf)) {
+            throw "Cannot skip the AI pipeline; required pricing artifact is missing: $artifactPath"
+        }
     }
 }
-finally {
-    Pop-Location
+else {
+    $env:EXTRACT_USE_LLM = '0'
+    Push-Location $aiModelDirectory
+    try {
+        python -u run_pipeline.py
+        if ($LASTEXITCODE -ne 0) {
+            throw "AI_Model pipeline failed with exit code $LASTEXITCODE."
+        }
+    }
+    finally {
+        Pop-Location
+    }
 }
 
 $env:EXPO_PUBLIC_API_URL = 'http://localhost:8000/api/v1'

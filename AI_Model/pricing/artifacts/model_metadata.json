@@ -1,0 +1,80 @@
+{
+  "model_type": "prototype_median_estimator",
+  "trained_at": "2026-12-16T00:29:37",
+  "target": "selling_price_inr",
+  "source_file": "cleaned_dataset.csv",
+  "source_labels": {
+    "indiamart": "IndiaMART"
+  },
+  "rows": 26,
+  "low_data_warning": true,
+  "min_rows_recommended": 30,
+  "min_group_size": 3,
+  "labour_rate_inr_per_hour": 300,
+  "live_fetch_enabled": false,
+  "evaluation": {
+    "method": "leave_one_out",
+    "group_median": {
+      "n": 26,
+      "mae_inr": 379.7,
+      "mape_pct": 38.0
+    },
+    "global_median": {
+      "n": 26,
+      "mae_inr": 399.0,
+      "mape_pct": 39.2
+    }
+  },
+  "order": [
+    "craft_style|material",
+    "craft_style"
+  ],
+  "tables": {
+    "craft_style|material": {
+      "levels": [
+        "craft_style",
+        "material"
+      ],
+      "groups": {
+        "Banarasi|silk": {
+          "n": 4,
+          "median": 760.0,
+          "p25": 700.0,
+          "p75": 802.0
+        },
+        "General|unknown": {
+          "n": 3,
+          "median": 900.0,
+          "p25": 850.0,
+          "p75": 1350.0
+        }
+      }
+    },
+    "craft_style": {
+      "levels": [
+        "craft_style"
+      ],
+      "groups": {
+        "Banarasi": {
+          "n": 4,
+          "median": 760.0,
+          "p25": 700.0,
+          "p75": 802.0
+        },
+        "General": {
+          "n": 10,
+          "median": 800.0,
+          "p25": 691.0,
+          "p75": 1046.0
+        }
+      }
+    }
+  },
+  "all_rows": {
+    "n": 26,
+    "median": 725.0,
+    "p25": 562.0,
+    "p75": 900.0
+  },
+  "selected": "group_median"
+}

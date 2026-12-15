@@ -10,13 +10,15 @@ The default pipeline is rules-only and does not make Groq calls. No Groq key is 
 
 ## Run
 
-For the connected one-link demo, go to the repository root and run `.\start_demo.ps1`. It runs the cache-only AI pipeline, exports the Frontend web app, then starts FastAPI with the Frontend and pricing API served together. Open `http://localhost:8000`, choose a language, continue to login, use **Quick demo login** in local debug mode, then select **Saree price estimator** from the artisan dashboard. The estimator is part of the existing Frontend at `/pricing`; the normal app landing, authentication, tabs, and catalog remain available. Press Ctrl+C in the launcher terminal to stop it.
+For the connected one-link demo from a clean clone, go to the repository root and run `.\start_demo.ps1 -SkipPipeline`. This uses the committed cleaned dataset and model metadata, exports the Frontend web app, then starts FastAPI with the Frontend and pricing API served together. Open `http://localhost:8000`, choose a language, continue to login, use **Quick demo login** in local debug mode, then select **Saree price estimator** from the artisan dashboard. The estimator is part of the existing Frontend at `/pricing`; the normal app landing, authentication, tabs, and catalog remain available. Press Ctrl+C in the launcher terminal to stop it.
+
+To refresh/retrain, run `.\start_demo.ps1` without `-SkipPipeline`. This requires a permitted local IndiaMART HTML cache at `pricing/scraper/html_cache/saree.html`; the raw page and raw listing data are intentionally not committed pending review of IndiaMART's redistribution terms.
 
 For a model-only Streamlit preview, run `python run_pipeline.py --launch` from `AI_Model`. To open the Streamlit app without refreshing the pipeline, use `streamlit run demo\app.py`.
 
 The integrated Frontend reads available styles/materials from `/api/v1/pricing/saree/options` and requests estimates from `/api/v1/pricing/saree/estimate`. The standalone Streamlit app's **Refresh market reference** button reruns the pipeline. Both use the saved IndiaMART HTML snapshot; neither fetches live pages by default. The welcome language picker saves the selected language; use the same host (`localhost` or `127.0.0.1`) consistently because browser preferences are origin-specific. Change the scraping settings in `pricing/config.py` only after reviewing IndiaMART's terms of use.
 
-**Data publishing note:** IndiaMART HTML snapshots, raw scraped listings, and generated pricing datasets/artifacts are excluded from GitHub until their redistribution terms are reviewed. A clean clone therefore needs permitted local inputs/artifacts before running the integrated launcher or rebuilding the estimator. Do not enable live fetching or publish those data before reviewing the terms.
+**Data publishing note:** The cleaned demo dataset and model metadata are committed for the integrated estimator. IndiaMART HTML snapshots, raw listings, cached PDFs, and other generated data remain excluded until redistribution terms are reviewed. The committed artifacts support a demo-only launch; refreshing the pipeline requires an authorized local source cache. Do not enable live fetching or publish raw source data before reviewing the terms.
 
 ## How to use the app
 
