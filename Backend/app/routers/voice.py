@@ -18,6 +18,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
+from app.config import settings
 from app.models.artisan import Artisan
 from app.models.conversation import Conversation
 from app.routers.auth import get_current_artisan
@@ -48,7 +49,12 @@ class SynthesizeRequest(BaseModel):
 
 class SynthesizeResponse(BaseModel):
     audio_base64: str
-    content_type: str = "audio/wav"
+    content_type: str
+    language_code: str
+
+
+class TranscribeResponse(BaseModel):
+    transcript: str
     language_code: str
 
 
@@ -73,7 +79,12 @@ async def process_voice_listing(
     Audio -> STT -> Craft/GI Detection -> LLM Extraction -> ML Pricing -> TTS Readback.
     """
     # 1. Read and validate raw audio upload
-    raw_audio = await audio_file.read()
+    raw_audio = await audio_file.read(settings.max_audio_upload_bytes + 1)
+    if len(raw_audio) > settings.max_audio_upload_bytes:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail=f"Audio exceeds the {settings.max_audio_upload_bytes}-byte limit.",
+        )
     if not validate_audio_bytes(raw_audio):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -88,9 +99,12 @@ async def process_voice_listing(
         normalized_audio = raw_audio
 
     # 3. Speech-to-Text transcription (Sarvam with Whisper fallback)
+    normalized_is_wav = normalized_audio.startswith(b"RIFF")
     transcript = await transcribe_audio(
         audio_bytes=normalized_audio,
         language_code=language_code,
+        filename="recording.wav" if normalized_is_wav else (audio_file.filename or "recording.audio"),
+        content_type="audio/wav" if normalized_is_wav else (audio_file.content_type or "application/octet-stream"),
     )
     if not transcript or not transcript.strip():
         raise HTTPException(
@@ -134,17 +148,39 @@ async def process_voice_listing(
         f"Aapka product {llm_result.extracted_fields.title_native or 'kala'} "
         f"INR {pricing_result.suggested_price} me darj kiya gaya hai. Kya yeh theek hai?"
     )
-    tts_audio_bytes = await synthesize_speech(
-        text=readback_text,
-        language_code=language_code,
-    )
+    try:
+        tts_audio_bytes = await synthesize_speech(
+            text=readback_text,
+            language_code=language_code,
+        )
+    except RuntimeError as exc:
+        logger.warning("TTS readback unavailable: {}", exc)
+        tts_audio_bytes = b""
     audio_b64 = base64.b64encode(tts_audio_bytes).decode("utf-8") if tts_audio_bytes else ""
 
     # 8. Manage Conversation session state in PostgreSQL
-    session_id = uuid.UUID(conversation_id) if conversation_id else uuid.uuid4()
-    stmt = select(Conversation).where(Conversation.id == session_id)
-    res = await db.execute(stmt)
-    conv = res.scalar_one_or_none()
+    if conversation_id:
+        try:
+            session_id = uuid.UUID(conversation_id)
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Invalid conversation_id UUID.",
+            ) from exc
+        stmt = select(Conversation).where(
+            Conversation.id == session_id,
+            Conversation.artisan_id == artisan.id,
+        )
+        res = await db.execute(stmt)
+        conv = res.scalar_one_or_none()
+        if not conv:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Voice conversation session not found",
+            )
+    else:
+        session_id = uuid.uuid4()
+        conv = None
 
     extracted_fields_data = ExtractedProductFields(
         title_en=llm_result.extracted_fields.title_en,
@@ -194,8 +230,47 @@ async def process_voice_listing(
         gi_match=craft_match,
         readback_text=readback_text,
         readback_audio_base64=audio_b64,
+        readback_audio_content_type=(
+            "audio/wav" if tts_audio_bytes.startswith(b"RIFF") else "audio/mpeg"
+        ) if tts_audio_bytes else None,
         confidence_score=llm_result.confidence_score,
     )
+
+
+@router.post(
+    "/transcribe",
+    response_model=TranscribeResponse,
+    summary="Transcribe a voice recording without creating a listing",
+)
+async def transcribe_voice_recording(
+    audio_file: UploadFile = File(...),
+    language_code: str = Form("hi"),
+) -> TranscribeResponse:
+    raw_audio = await audio_file.read(settings.max_audio_upload_bytes + 1)
+    if len(raw_audio) > settings.max_audio_upload_bytes:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail=f"Audio exceeds the {settings.max_audio_upload_bytes}-byte limit.",
+        )
+    if not validate_audio_bytes(raw_audio):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or empty audio recording.",
+        )
+    normalized_audio = normalize_audio_to_wav(raw_audio)
+    normalized_is_wav = normalized_audio.startswith(b"RIFF")
+    transcript = await transcribe_audio(
+        normalized_audio,
+        language_code,
+        filename="recording.wav" if normalized_is_wav else (audio_file.filename or "recording.audio"),
+        content_type="audio/wav" if normalized_is_wav else (audio_file.content_type or "application/octet-stream"),
+    )
+    if not transcript.strip():
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Speech recognition is unavailable or returned no speech. Check SARVAM_API_KEY or GROQ_API_KEYS and retry.",
+        )
+    return TranscribeResponse(transcript=transcript.strip(), language_code=language_code)
 
 
 @router.post(
@@ -209,20 +284,21 @@ async def synthesize_text(
     artisan: Artisan = Depends(get_current_artisan),
 ) -> SynthesizeResponse:
     """Convert text into speech audio for native voice UI prompts."""
-    audio_bytes = await synthesize_speech(
-        text=payload.text,
-        language_code=payload.language_code,
-    )
-    if not audio_bytes:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Speech synthesis failed across both primary and fallback engines",
+    try:
+        audio_bytes = await synthesize_speech(
+            text=payload.text,
+            language_code=payload.language_code,
         )
+    except RuntimeError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Speech synthesis is unavailable. Check SARVAM_API_KEY and network connectivity.",
+        ) from exc
 
     audio_b64 = base64.b64encode(audio_bytes).decode("utf-8")
     return SynthesizeResponse(
         audio_base64=audio_b64,
-        content_type="audio/wav",
+        content_type="audio/wav" if audio_bytes.startswith(b"RIFF") else "audio/mpeg",
         language_code=payload.language_code,
     )
 

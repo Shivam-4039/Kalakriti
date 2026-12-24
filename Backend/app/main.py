@@ -51,10 +51,11 @@ app = FastAPI(
 # ---------------------------------------------------------------------------
 # Middleware
 # ---------------------------------------------------------------------------
+cors_origins = settings.cors_origin_list
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # Permits Expo Go local dev, mobile apps, and web portals
-    allow_credentials=True,
+    allow_origins=cors_origins,
+    allow_credentials="*" not in cors_origins,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -88,6 +89,7 @@ app.include_router(voice.router, prefix=API_PREFIX)
 app.include_router(image.router, prefix=API_PREFIX)
 app.include_router(products.router, prefix=API_PREFIX)
 app.include_router(pricing.router, prefix=API_PREFIX)
+app.include_router(pricing.analyze_router, prefix=API_PREFIX)
 app.include_router(ondc.router, prefix=API_PREFIX)
 app.include_router(b2b.router, prefix=API_PREFIX)
 app.include_router(qr.router, prefix=API_PREFIX)

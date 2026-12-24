@@ -85,6 +85,10 @@ export const removeStoredToken = async (): Promise<void> => {
 // Request Interceptor: Attach bearer token to outgoing requests
 api.interceptors.request.use(
   async (config: InternalAxiosRequestConfig) => {
+    if (config.data instanceof FormData && config.headers) {
+      // Let XHR/fetch generate multipart/form-data with the correct boundary
+      config.headers.delete('Content-Type');
+    }
     const token = await getStoredToken();
     if (token && config.headers) {
       config.headers.Authorization = `Bearer ${token}`;

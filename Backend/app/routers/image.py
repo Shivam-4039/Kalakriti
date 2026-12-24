@@ -13,6 +13,7 @@ from fastapi import (
 )
 from pydantic import BaseModel, Field
 
+from app.config import settings
 from app.models.artisan import Artisan
 from app.routers.auth import get_current_artisan
 from app.services.image_service import process_artisan_image
@@ -58,9 +59,14 @@ async def enhance_product_image(
     1. Read and validate raw image bytes.
     2. Correct EXIF orientation transpose.
     3. Remove background via rembg U2-Net, enhance with CLAHE, compose on 1080x1080 white canvas.
-    4. Upload both raw and studio-enhanced versions to Supabase Storage bucket 'products'.
+    4. Upload both raw and studio-enhanced versions to Supabase Storage bucket.
     """
-    raw_bytes = await image.read()
+    raw_bytes = await image.read(settings.max_image_upload_bytes + 1)
+    if len(raw_bytes) > settings.max_image_upload_bytes:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail=f"Image exceeds the {settings.max_image_upload_bytes}-byte limit.",
+        )
     if not raw_bytes or len(raw_bytes) < 100:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -90,14 +96,14 @@ async def enhance_product_image(
     enhanced_filename = f"artisan_{artisan.id}/enhanced_{unique_id}.jpg"
 
     raw_url = await upload_file(
-        bucket_name="products",
+        bucket_name=settings.supabase_storage_bucket,
         file_path=raw_filename,
         file_bytes=oriented_raw_bytes,
         content_type="image/jpeg",
     )
 
     enhanced_url = await upload_file(
-        bucket_name="products",
+        bucket_name=settings.supabase_storage_bucket,
         file_path=enhanced_filename,
         file_bytes=enhanced_bytes,
         content_type="image/jpeg",
@@ -132,7 +138,12 @@ async def generate_thumbnail(
     artisan: Artisan = Depends(get_current_artisan),
 ) -> ThumbnailResponse:
     """Generate a lightweight thumbnail (max 400x400) for catalog list view."""
-    raw_bytes = await image.read()
+    raw_bytes = await image.read(settings.max_image_upload_bytes + 1)
+    if len(raw_bytes) > settings.max_image_upload_bytes:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail=f"Image exceeds the {settings.max_image_upload_bytes}-byte limit.",
+        )
     if not raw_bytes:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -150,7 +161,7 @@ async def generate_thumbnail(
 
     thumb_filename = f"artisan_{artisan.id}/thumb_{uuid.uuid4().hex[:8]}.jpg"
     thumb_url = await upload_file(
-        bucket_name="products",
+        bucket_name=settings.supabase_storage_bucket,
         file_path=thumb_filename,
         file_bytes=thumb_bytes,
         content_type="image/jpeg",

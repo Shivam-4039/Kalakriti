@@ -54,6 +54,14 @@ async def submit_b2b_inquiry(
         artisan_id = product.artisan_id
         if not craft_type:
             craft_type = product.craft_type
+    elif artisan_id is not None:
+        artisan_stmt = select(Artisan.id).where(Artisan.id == artisan_id)
+        artisan_res = await db.execute(artisan_stmt)
+        if artisan_res.scalar_one_or_none() is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Target artisan not found",
+            )
 
     inquiry = B2BInquiry(
         product_id=product.id if product else payload.product_id,

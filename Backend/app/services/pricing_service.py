@@ -4,6 +4,7 @@ import asyncio
 import csv
 import json
 import pickle
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -118,9 +119,35 @@ def _saree_source_label(metadata: dict[str, Any], rows: list[dict[str, str]]) ->
     return f"{channel} reference from {source} ({snapshot})"
 
 
+def _saree_wholesale_rows(rows: list[dict[str, str]]) -> list[dict[str, str]]:
+    return [
+        row
+        for row in rows
+        if row.get("craft_category", "").strip().lower() == "saree"
+        and row.get("channel", "").strip().lower() == "wholesale"
+    ]
+
+
+def _latest_observation_at(rows: list[dict[str, str]]) -> str | None:
+    observations = []
+    for row in rows:
+        value = row.get("scraped_at", "").strip()
+        try:
+            parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+            if parsed.tzinfo is not None:
+                parsed = parsed.astimezone(timezone.utc).replace(tzinfo=None)
+            observations.append((parsed, value))
+        except ValueError:
+            continue
+    return max(observations, key=lambda item: item[0])[1] if observations else None
+
+
 def get_saree_pricing_options() -> SareePricingOptionsResponse:
     """Return available style/material values and model evaluation for the UI."""
-    metadata, rows = _require_saree_reference()
+    metadata, all_rows = _require_saree_reference()
+    rows = _saree_wholesale_rows(all_rows)
+    if not rows:
+        raise RuntimeError("No saree wholesale observations are available.")
     craft_styles = sorted(
         {row["craft_style"].strip() for row in rows if row.get("craft_style", "").strip()}
     )
@@ -192,7 +219,10 @@ def get_saree_price_reference(
     payload: SareePricingRequest,
 ) -> SareePricingResponse:
     """Estimate a wholesale reference from the trained AI_Model metadata."""
-    metadata, rows = _require_saree_reference()
+    metadata, all_rows = _require_saree_reference()
+    rows = _saree_wholesale_rows(all_rows)
+    if not rows:
+        raise RuntimeError("No saree wholesale observations are available.")
     craft_style = payload.craft_style.strip()
     material = payload.material.strip()
     estimate, matched_group = _estimate_saree_group(metadata, craft_style, material)
@@ -244,6 +274,8 @@ def get_saree_price_reference(
         global_median_mae_inr=float(global_eval["mae_inr"]),
         global_median_mape_pct=float(global_eval["mape_pct"]),
         source_label=_saree_source_label(metadata, rows),
+        latest_observation_at=_latest_observation_at(rows),
+        live_data=metadata.get("data_mode") == "live",
     )
 
 
@@ -279,6 +311,16 @@ def _predict_sync(features: np.ndarray) -> tuple[float, float]:
 def _clamp(value: float) -> float:
     """Enforce hard INR bounds from config."""
     return round(max(settings.price_min, min(settings.price_max, value)), 2)
+
+
+def calculate_labour_floor(labour_hours: float | None) -> float:
+    """Use the saved prototype's configured labour rate, or its ₹300/hour default."""
+    if labour_hours is None:
+        return 0.0
+    rate = float(
+        (_saree_model or {}).get("labour_rate_inr_per_hour", 300)
+    )
+    return round(labour_hours * rate, 2)
 
 
 # ---------------------------------------------------------------------------

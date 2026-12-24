@@ -7,11 +7,13 @@ import { useTranslation } from '../hooks/useTranslation';
 
 interface AudioPlayerProps {
     base64Audio: string;
+    contentType?: string;
     title?: string;
 }
 
 export const AudioPlayer: React.FC<AudioPlayerProps> = ({
     base64Audio,
+    contentType = 'audio/wav',
     title,
 }) => {
     const [isPlaying, setIsPlaying] = useState<boolean>(false);
@@ -25,7 +27,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
             setIsPlaying(true);
             const success = await playBase64Audio(base64Audio, () => {
                 setIsPlaying(false);
-            });
+            }, contentType);
             if (!success) setIsPlaying(false);
         }
     };

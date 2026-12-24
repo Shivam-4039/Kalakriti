@@ -35,15 +35,16 @@ export const startRecording = async (): Promise<void> => {
   const recording = new Audio.Recording();
   const recordingOptions: Audio.RecordingOptions = {
     android: {
-      extension: '.3gp',
-      outputFormat: Audio.AndroidOutputFormat.THREE_GPP,
-      audioEncoder: Audio.AndroidAudioEncoder.AMR_NB,
+      extension: '.m4a',
+      outputFormat: Audio.AndroidOutputFormat.MPEG_4,
+      audioEncoder: Audio.AndroidAudioEncoder.AAC,
       sampleRate: 16000,
       numberOfChannels: 1,
       bitRate: 128000,
     },
     ios: {
-      extension: '.wav',
+      extension: '.m4a',
+      outputFormat: Audio.IOSOutputFormat.MPEG4AAC,
       audioQuality: Audio.IOSAudioQuality.HIGH,
       sampleRate: 16000,
       numberOfChannels: 1,
@@ -74,36 +75,40 @@ export const startRecording = async (): Promise<void> => {
 
 // Stop recording and return local URI of recorded WAV file
 export const stopRecording = async (): Promise<string | null> => {
+  const recording = currentRecording;
+  currentRecording = null;
+  if (!recording) return null;
   try {
-    if (!currentRecording) return null;
-
-    await currentRecording.stopAndUnloadAsync();
-    const uri = currentRecording.getURI();
-    currentRecording = null;
-
-    // Reset audio mode after recording completes
-    await Audio.setAudioModeAsync({
-      allowsRecordingIOS: false,
-      playsInSilentModeIOS: true,
-    });
-
-    return uri;
+    await recording.stopAndUnloadAsync();
+    return recording.getURI();
   } catch (error) {
     console.error('[AudioService] Failed to stop recording:', error);
-    currentRecording = null;
     return null;
+  } finally {
+    try {
+      await Audio.setAudioModeAsync({
+        allowsRecordingIOS: false,
+        playsInSilentModeIOS: true,
+      });
+    } catch (error) {
+      console.error('[AudioService] Failed to restore audio mode:', error);
+    }
   }
 };
 
 // Play base64 encoded audio string returned from API TTS
-export const playBase64Audio = async (base64String: string, onPlaybackFinished?: () => void): Promise<boolean> => {
+export const playBase64Audio = async (
+  base64String: string,
+  onPlaybackFinished?: () => void,
+  contentType = 'audio/wav'
+): Promise<boolean> => {
   try {
     await stopAudioPlayback();
 
     // Standardize data URI format
     const audioUri = base64String.startsWith('data:audio')
       ? base64String
-      : `data:audio/wav;base64,${base64String}`;
+      : `data:${contentType};base64,${base64String}`;
 
     const { sound } = await Audio.Sound.createAsync(
       { uri: audioUri },
@@ -115,7 +120,11 @@ export const playBase64Audio = async (base64String: string, onPlaybackFinished?:
     sound.setOnPlaybackStatusUpdate((status) => {
       if (status.isLoaded && status.didJustFinish) {
         sound.unloadAsync().catch(() => {});
-        currentSound = null;
+        if (currentSound === sound) currentSound = null;
+        if (onPlaybackFinished) onPlaybackFinished();
+      } else if (!status.isLoaded && status.error) {
+        console.error('[AudioService] Playback status error:', status.error);
+        if (currentSound === sound) currentSound = null;
         if (onPlaybackFinished) onPlaybackFinished();
       }
     });
@@ -129,12 +138,12 @@ export const playBase64Audio = async (base64String: string, onPlaybackFinished?:
 
 // Stop any currently playing audio
 export const stopAudioPlayback = async (): Promise<void> => {
+  const sound = currentSound;
+  currentSound = null;
+  if (!sound) return;
   try {
-    if (currentSound) {
-      await currentSound.stopAsync();
-      await currentSound.unloadAsync();
-      currentSound = null;
-    }
+    await sound.stopAsync();
+    await sound.unloadAsync();
   } catch (error) {
     console.error('[AudioService] Failed to stop audio playback:', error);
   }

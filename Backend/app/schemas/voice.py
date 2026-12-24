@@ -45,6 +45,7 @@ class VoiceProcessResponse(BaseModel):
     gi_match: Optional[CraftGIMatch] = None
     readback_text: str = Field(..., description="The text read aloud by TTS")
     readback_audio_base64: Optional[str] = Field(default="", description="Base64 encoded audio for instant mobile playback")
+    readback_audio_content_type: Optional[str] = Field(default=None, description="MIME type for readback audio")
     readback_audio_url: Optional[str] = Field(default=None, description="Storage URL of audio")
     confidence_score: float = Field(default=0.85, description="Overall pipeline confidence")
 

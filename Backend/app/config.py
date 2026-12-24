@@ -47,6 +47,12 @@ class Settings(BaseSettings):
     groq_api_keys: SecretStr = SecretStr("placeholder_groq_key")
     groq_timeout_seconds: float = Field(default=15.0, gt=0, le=30.0)
 
+    # --- Live image-to-search pricing (optional) ---
+    gemini_api_key: SecretStr | None = None
+    serper_api_key: SecretStr | None = None
+    tavily_api_key: SecretStr | None = None
+    market_search_timeout_seconds: float = Field(default=20.0, gt=0, le=60.0)
+
     # --- CORS ---
     cors_origins: str = "http://localhost:8081,http://127.0.0.1:8081,*"
 

@@ -1,6 +1,6 @@
 # Kalakriti/Backend/app/schemas/pricing.py
 
-from typing import Optional
+from typing import Literal, Optional
 from pydantic import BaseModel, Field, model_validator
 
 
@@ -53,6 +53,53 @@ class SareePricingResponse(BaseModel):
     global_median_mae_inr: float
     global_median_mape_pct: float
     source_label: str
+    latest_observation_at: Optional[str] = None
+    live_data: bool = False
+
+
+class DetectedProduct(BaseModel):
+    name: str
+    craft: str
+    material: str
+
+
+class ComparablePriceLink(BaseModel):
+    title: str
+    url: str
+    source: str
+    price_inr: Optional[float] = None
+
+
+class MarketPriceReference(BaseModel):
+    median_price_inr: Optional[float] = None
+    range_min_inr: Optional[float] = None
+    range_max_inr: Optional[float] = None
+    comparable_links: list[ComparablePriceLink] = Field(default_factory=list)
+    message: Optional[str] = None
+
+
+class GIReference(BaseModel):
+    gi_tag_name: Optional[str] = None
+    state_origin: Optional[str] = None
+    confidence: float
+
+
+class AnalyzeAndPriceResponse(BaseModel):
+    status: Literal["live", "partial", "fallback"]
+    message: str
+    missing_env: list[str] = Field(default_factory=list)
+    detected_product: Optional[DetectedProduct] = None
+    gi_match: Optional[GIReference] = None
+    wholesale_reference: MarketPriceReference
+    retail_reference: MarketPriceReference
+    labour_hours: Optional[float] = None
+    material_cost_inr: Optional[float] = None
+    labour_floor_inr: float
+    minimum_cost_floor_inr: float
+    fallback_estimate_inr: float
+    recommended_fair_price_inr: float
+    last_updated: str
+    market_data_cached: bool = False
 
 
 class PricingRequest(BaseModel):

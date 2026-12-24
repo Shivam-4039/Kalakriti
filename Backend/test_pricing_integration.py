@@ -42,6 +42,8 @@ class SareePricingIntegrationTests(unittest.TestCase):
         self.assertEqual(payload["similar_listings"], 4)
         self.assertEqual(payload["labour_floor_inr"], 600)
         self.assertFalse(payload["below_labour_floor"])
+        self.assertEqual(payload["latest_observation_at"], "2026-12-16 00:29:30")
+        self.assertFalse(payload["live_data"])
 
     def test_estimate_rejects_empty_style(self) -> None:
         response = self.client.post(

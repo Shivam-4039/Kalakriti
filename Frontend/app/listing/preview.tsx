@@ -31,6 +31,7 @@ export default function ListingPreviewScreen() {
         enhancedImageUrl,
         imageUri,
         readbackAudioBase64,
+        readbackAudioContentType,
         approveAndPublishProduct,
         isSubmitting,
     } = useListingStore();
@@ -94,6 +95,7 @@ export default function ListingPreviewScreen() {
                 {readbackAudioBase64 ? (
                     <AudioPlayer
                         base64Audio={readbackAudioBase64}
+                        contentType={readbackAudioContentType || undefined}
                         title={t('listenExtracted')}
                     />
                 ) : null}

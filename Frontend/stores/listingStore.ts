@@ -25,6 +25,7 @@ interface ListingState {
   // Extracted fields and status flags
   extractedFields: ExtractedProductFields;
   readbackAudioBase64: string | null;
+  readbackAudioContentType: string | null;
   voiceError: string | null;
   submissionError: string | null;
   isProcessingVoice: boolean;
@@ -62,6 +63,7 @@ export const useListingStore = create<ListingState>((set, get) => ({
   enhancedImageUrl: null,
   extractedFields: initialFields,
   readbackAudioBase64: null,
+  readbackAudioContentType: null,
   voiceError: null,
   submissionError: null,
   isProcessingVoice: false,
@@ -93,13 +95,14 @@ export const useListingStore = create<ListingState>((set, get) => ({
         description: trimmedDescription,
       },
       readbackAudioBase64: null,
+      readbackAudioContentType: null,
       voiceError: null,
       currentStep: 2,
     });
     return true;
   },
 
-  // Send voice recording WAV to backend POST /voice/process
+  // Send recorded audio to backend POST /voice/process
   processVoiceInput: async (audioUri: string, languageCode: string) => {
     try {
       set({ isProcessingVoice: true, audioUri, voiceError: null });
@@ -119,10 +122,8 @@ export const useListingStore = create<ListingState>((set, get) => ({
         const extension = mimeType.split('/')[1]?.split(';')[0] || 'webm';
         formData.append('audio_file', audioBlob, `recording.${extension}`);
       } else {
-        const filename =
-          audioUri.split('/').pop() ||
-          (Platform.OS === 'android' ? 'recording.3gp' : 'recording.wav');
-        const type = Platform.OS === 'android' ? 'audio/3gpp' : 'audio/wav';
+        const filename = audioUri.split('/').pop() || 'recording.m4a';
+        const type = filename.toLowerCase().endsWith('.m4a') ? 'audio/mp4' : 'audio/wav';
         formData.append('audio_file', {
           uri: audioUri,
           name: filename,
@@ -140,6 +141,7 @@ export const useListingStore = create<ListingState>((set, get) => ({
         extracted_fields?: ExtractedProductFields;
         readback_audio?: string;
         readback_audio_base64?: string;
+        readback_audio_content_type?: string | null;
       }>('/voice/process', formData);
 
       const data = response.data;
@@ -149,6 +151,7 @@ export const useListingStore = create<ListingState>((set, get) => ({
         conversationId: data.conversation_id || null,
         extractedFields: { ...get().extractedFields, ...data.extracted_fields },
         readbackAudioBase64: readbackAudio,
+        readbackAudioContentType: data.readback_audio_content_type || null,
         currentStep: 2, // Proceed to step 2: photo capture
       });
 
@@ -242,6 +245,7 @@ export const useListingStore = create<ListingState>((set, get) => ({
       enhancedImageUrl: null,
       extractedFields: initialFields,
       readbackAudioBase64: null,
+      readbackAudioContentType: null,
       voiceError: null,
       submissionError: null,
       isProcessingVoice: false,

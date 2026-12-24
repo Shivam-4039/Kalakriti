@@ -115,7 +115,11 @@ async def verify_otp(phone_number: str, otp: str) -> Optional[dict[str, Any]]:
 async def verify_jwt_token(token: str) -> Optional[dict[str, Any]]:
     """Validate JWT bearer token and extract user claims."""
     if token.startswith("dev_bypass_token_"):
-        phone = token.replace("dev_bypass_token_", "")
+        if not settings.debug:
+            return None
+        phone = token.removeprefix("dev_bypass_token_")
+        if phone not in DEV_BYPASS_PHONES:
+            return None
         return {"phone": phone, "dev": True}
 
     try:
@@ -158,4 +162,4 @@ async def upload_file(
         return client.storage.from_(bucket_name).get_public_url(file_path)
     except Exception as exc:
         logger.error("Storage upload failed for {}: {}", file_path, exc)
-        return f"https://placeholder.supabase.co/storage/v1/object/public/{bucket_name}/{file_path}"
+        return None

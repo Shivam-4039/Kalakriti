@@ -13,23 +13,6 @@ from app.utils.logger import logger
 
 SARVAM_TTS_URL = "https://api.sarvam.ai/text-to-speech"
 
-# Minimal valid WAV (silent) — prevents empty-body 500s when all TTS providers fail
-DUMMY_WAV_HEADER = (
-    b"RIFF"
-    b"\x24\x00\x00\x00"  # chunk size
-    b"WAVE"
-    b"fmt "
-    b"\x10\x00\x00\x00"  # subchunk1 size
-    b"\x01\x00"          # PCM
-    b"\x01\x00"          # mono
-    b"\x40\x1f\x00\x00"  # 8000 Hz
-    b"\x40\x1f\x00\x00"  # byte rate
-    b"\x01\x00"          # block align
-    b"\x08\x00"          # bits per sample
-    b"data"
-    b"\x00\x00\x00\x00"  # data size 0
-)
-
 SARVAM_VOICE_MAP = {
     "hi": {"language_code": "hi-IN", "speaker": "meera"},
     "bn": {"language_code": "bn-IN", "speaker": "tanushree"},
@@ -66,9 +49,9 @@ class TTSService:
             self.sarvam_key = str(raw_key or "")
 
     async def synthesize(self, text: str, language: str = "hi") -> bytes:
-        """Synthesizes text to audio bytes (Sarvam.ai -> Edge TTS -> dummy WAV)."""
+        """Synthesizes speech using Sarvam.ai, then Edge TTS as a fallback."""
         if not text or not text.strip():
-            return DUMMY_WAV_HEADER
+            raise ValueError("Text to synthesize cannot be empty.")
 
         # Tier 1: Sarvam.ai TTS
         if self.sarvam_key and self.sarvam_key != "placeholder_sarvam_key":
@@ -87,12 +70,12 @@ class TTSService:
             audio_bytes = await self._synthesize_edge_tts(text, language)
             logger.info("TTS succeeded via Edge TTS fallback (lang: {})", language)
             return audio_bytes
-        except Exception as exc:
+        except Exception as edge_error:
             logger.error(
-                "All TTS providers failed; returning dummy WAV. Edge TTS error: {}",
-                str(exc),
+                "All TTS providers failed. Edge TTS error: {}",
+                type(edge_error).__name__,
             )
-            return DUMMY_WAV_HEADER
+            raise RuntimeError("Speech synthesis providers are unavailable.") from edge_error
 
     async def synthesize_and_upload(
         self,
@@ -101,19 +84,16 @@ class TTSService:
     ) -> str:
         """Synthesize, upload to Supabase Storage, return public URL."""
         audio_bytes = await self.synthesize(text, language)
-        if not audio_bytes or audio_bytes == DUMMY_WAV_HEADER:
-            # Still upload dummy so callers get a URL in dev, or return "" if you prefer
-            pass
-
         if not audio_bytes:
             return ""
 
-        destination_path = f"voice/readback/{uuid.uuid4()}.wav"
+        is_wav = audio_bytes.startswith(b"RIFF")
+        extension = "wav" if is_wav else "mp3"
         public_url = await upload_file(
             bucket_name=settings.supabase_storage_bucket,
-            file_path=destination_path,
+            file_path=f"voice/readback/{uuid.uuid4()}.{extension}",
             file_bytes=audio_bytes,
-            content_type="audio/wav",
+            content_type="audio/wav" if is_wav else "audio/mpeg",
         )
         return public_url or ""
 

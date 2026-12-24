@@ -26,6 +26,12 @@
         "android.permission.ACCESS_NETWORK_STATE"
       ]
     },
+    "ios": {
+      "infoPlist": {
+        "NSMicrophoneUsageDescription": "Kalakriti uses the microphone to record artisan product descriptions.",
+        "NSSpeechRecognitionUsageDescription": "Kalakriti sends voice recordings to its configured speech-to-text provider to transcribe product descriptions."
+      }
+    },
     "plugins": [
       "expo-router",
       "expo-secure-store",
@@ -42,6 +48,7 @@
           "microphonePermission": "Kalakriti needs microphone access to record your voice."
         }
       ],
+      "expo-image-picker",
       "expo-asset"
     ]
   }

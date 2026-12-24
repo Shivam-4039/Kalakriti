@@ -102,7 +102,7 @@ export default function HomeScreen() {
                 />
 
                 <BigButton
-                    title="Saree price estimator"
+                    title="Craft price search"
                     icon={DollarSign}
                     variant="secondary"
                     onPress={() => router.push('/pricing')}
