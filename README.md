@@ -45,7 +45,7 @@ Kalakriti/
 
 ### 1. Image-to-Search Live Pricing (`POST /api/v1/analyze-and-price`)
 Replaces the earlier static, saree-only CSV estimator with a craft-agnostic live pricing pipeline:
-1. **Vision AI Analysis:** Sends the validated/normalized product photo and optional text/voice description to Gemini (`gemini-2.5-flash`, via `GEMINI_API_KEY`) to return strict JSON (`product_name`, `craft_style`, `material`, `search_query_wholesale`, `search_query_retail`).
+1. **Vision AI Analysis:** Sends the validated product photo and optional text/voice description to Gemini (`gemini-2.5-flash`, via `GEMINI_API_KEY`), which returns strict JSON (`product_name`, `craft_style`, `material`, `search_query_wholesale`, `search_query_retail`).
 2. **Live Market Price Search (No HTML Scraping):** Calls **Serper** (`SERPER_API_KEY`, Google Search/Shopping) with **Tavily** (`TAVILY_API_KEY`) as fallback to gather wholesale (IndiaMART / TradeIndia / ExportersIndia) and retail listings. Results are cached in memory for **24 hours** per normalized query to conserve API credits.
 3. **Price Synthesis & Safety Floor:** Filters comparable results via the LLM, validates HTTPS/B2B links, runs keyword-based GI context matching (`craft_service.py`), computes the artisan's **labour + material minimum cost floor** (using the configured `₹300/hour` placeholder rate when `labour_hours` is provided), and ensures `recommended_fair_price_inr` is never below that floor.
 4. **Graceful Fallback:** If provider keys are unset or upstream APIs fail, the endpoint returns a structured `fallback`/`partial` response naming the missing env var(s) alongside the local fallback estimate and cost floor.
@@ -170,6 +170,6 @@ git diff --check
 ## Known Limitations
 
 - The `/analyze-and-price` 24-hour search cache is in-memory and resets on server restart.
-- `model.pkl` for the legacy `/api/v1/pricing/estimate` route is not committed; that path falls back to built-in category medians and the saree reference artifacts.
+- `model.pkl` for the legacy `/api/v1/pricing/estimate` route is not committed; that path falls back to built-in category medians and the committed saree reference artifacts.
 - `POST /api/v1/analyze-and-price` returns a fallback/cost-floor result until `GEMINI_API_KEY` and `SERPER_API_KEY` (or `TAVILY_API_KEY`) are configured.
 - The festival calendar and GI keyword map are not verified certifications; possible GI matches are informational hints only.
