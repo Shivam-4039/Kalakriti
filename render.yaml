@@ -1,0 +1,50 @@
+# Render Blueprint for Kalakriti FastAPI backend
+# Deploy from https://dashboard.render.com/blueprints
+services:
+  - type: web
+    name: kalakriti-backend
+    runtime: docker
+    rootDir: Backend
+    dockerfilePath: ./dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: DEBUG
+        value: "false"
+      - key: API_V1_PREFIX
+        value: /api/v1
+      - key: SUPABASE_STORAGE_BUCKET
+        value: kalakriti-media
+      - key: ONDC_MOCK_MODE
+        value: "true"
+      - key: MARKET_SEARCH_TIMEOUT_SECONDS
+        value: "20.0"
+
+      # Set in Render dashboard (no wildcards or localhost allowed when ENVIRONMENT=production)
+      - key: CORS_ORIGINS
+        sync: false
+
+      # Database & Supabase (secrets — never commit real values)
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+
+      # Live image-to-search pricing
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: SERPER_API_KEY
+        sync: false
+      - key: TAVILY_API_KEY # Optional fallback if SERPER_API_KEY is unset
+        sync: false
+
+      # Voice STT & TTS
+      - key: SARVAM_API_KEY
+        sync: false
+      - key: GROQ_API_KEYS
+        sync: false
