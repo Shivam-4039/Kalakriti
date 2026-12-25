@@ -46,6 +46,9 @@ out/
 .DS_Store
 Thumbs.db
 
+# Netlify
+.netlify/
+
 # Local project tracking (intentionally not committed)
 /PROJECT_CHANGELOG.md
 /PROJECT_CONTEXT.md

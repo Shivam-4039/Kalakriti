@@ -1,0 +1,15 @@
+"$schema" = "https://open-api.netlify.com/netlify.schema.json"
+
+[build]
+  base = "Frontend"
+  command = "npx expo export --platform web --output-dir dist"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "20"
+
+# SPA fallback so Expo Router client-side routes (e.g. /pricing) work on refresh
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
