@@ -13,12 +13,17 @@ from app.services.supabase_service import upload_file
 from app.utils.image import validate_and_normalize_image
 from app.utils.logger import logger
 
-# Pre-initialize U2-Net session once at startup to avoid repeated model loading overhead
-try:
-    _REMBG_SESSION = new_session(model_name="u2net")
-except Exception as exc:
-    logger.warning("Could not pre-initialize rembg U2-Net session: {}", exc)
-    _REMBG_SESSION = None
+# Lazily-initialized U2-Net session (avoids ~176 MB model download at import time)
+_REMBG_SESSION = None
+
+
+def _get_rembg_session():
+    """Load the rembg U2-Net session on first use to keep startup fast and memory low."""
+    global _REMBG_SESSION
+    if _REMBG_SESSION is None:
+        from rembg import new_session
+        _REMBG_SESSION = new_session(model_name="u2netp")
+    return _REMBG_SESSION
 
 
 def _enhance_cv2_pipeline(pil_image_rgba: Image.Image) -> Image.Image:
@@ -92,8 +97,9 @@ def _sync_vision_pipeline(normalized_bytes: bytes) -> bytes:
     # Step A: U2-Net background removal
     logger.info("Executing rembg U2-Net background removal...")
     try:
-        if _REMBG_SESSION:
-            cutout_rgba = remove(input_pil, session=_REMBG_SESSION)
+        session = _get_rembg_session()
+        if session:
+            cutout_rgba = remove(input_pil, session=session)
         else:
             cutout_rgba = remove(input_pil)
     except Exception as exc:

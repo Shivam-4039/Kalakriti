@@ -29,6 +29,10 @@ RUN pip install --no-cache-dir -r requirements.txt
 RUN mkdir -p /home/kalakriti/.u2net && \
     chown -R kalakriti:kalakriti /home/kalakriti
 
+# Pre-download the smaller U2-NetP model at build time to avoid runtime download/OOM
+RUN python -c "from rembg import new_session; new_session(model_name='u2netp')" && \
+    chown -R kalakriti:kalakriti /home/kalakriti/.u2net
+
 # Copy application source code
 COPY . /workspace/Backend
 
